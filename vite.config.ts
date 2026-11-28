@@ -13,10 +13,9 @@ function clearMfViteDepCache(): Plugin {
 		config(config, { command }) {
 			if (command !== 'serve') return;
 			const root = config.root ? path.resolve(config.root) : process.cwd();
-			fs.rmSync(path.join(root, 'node_modules/.vite'), {
-				recursive: true,
-				force: true,
-			});
+			for (const dir of ['.vite-cache', 'node_modules/.vite']) {
+				fs.rmSync(path.join(root, dir), { recursive: true, force: true });
+			}
 		},
 	};
 }
