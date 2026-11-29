@@ -2285,4 +2285,9 @@ export const UPDATE_INFO_BULLETS_EN: Record<
 		description:
 			'When an administrator removes a source book for a policy violation, it disappears from the public gallery and from the shelves of users who never joined it. Owners and existing readers keep their cards, but see “This book was removed for a policy violation” and “Contact an administrator to restore it”; book files and chapters can no longer be opened. Opening an old reading URL shows the same explanation with a Back to shelf action. Takedown is not deletion: users can still remove their own book or reading record, and making the book public again does not bypass administrator restoration.',
 	},
+	's25-114': {
+		title: 'Deleting an e-book now keeps your data',
+		description:
+			'Deleting a book from your shelf no longer permanently removes the book or your reading progress. Instead the book is marked as deleted and disappears from your shelf, the public gallery, and category counts, while its files, chapters, reading progress, highlights, and notes are kept. The delete confirmation now says the book and reading progress will be kept, instead of warning that it cannot be undone. Opening an old reading URL of a deleted book shows “This book has been deleted.” with a Back to shelf button, and reading is blocked. This is separate from an administrator’s policy-based takedown (which says “This book was removed for a policy violation”); contact an administrator if you need a deleted book restored.',
+	},
 };

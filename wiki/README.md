@@ -32,7 +32,7 @@
 | [`setting/`](./setting/)     | 设置页（系统快捷键、主题色等）          | [setting/README.md](./setting/README.md)                                                                                                 |
 | [`meta/`](./meta/)           | 发布与更新同步                          | [meta/README.md](./meta/README.md)、[meta/更新信息只看最新.md](./meta/更新信息只看最新.md)                                                                     |
 | [`pay/`](./pay/)             | Stripe 会员充值、开通与到期             | [pay/Stripe会员计费.md](./pay/Stripe会员计费.md)、[pay/会员激活钩子.md](./pay/会员激活钩子.md) |
-| [`ebook/`](./ebook/)         | 电子书书架、EPUB/PDF 阅读与进度         | [ebook/README.md](./ebook/README.md)、[ebook/书籍违规下架.md](./ebook/书籍违规下架.md) |
+| [`ebook/`](./ebook/)         | 电子书书架、EPUB/PDF 阅读与进度         | [ebook/README.md](./ebook/README.md)、[ebook/书籍违规下架.md](./ebook/书籍违规下架.md)、[ebook/前台删除标记.md](./ebook/前台删除标记.md) |
 | [`ideas/`](./ideas/)         | **规划态**功能实现思路（架构/流程图）   | [ideas/README.md](./ideas/README.md)                                                                                                     |
 | [`agent/`](./agent/)         | Agent 通用调用与业务消息分表            | [agent/README.md](./agent/README.md)                                                                                                     |
 | [`impact/`](./impact/)       | 跨功能改动影响面分析                    | [impact/README.md](./impact/README.md)                                                                                                   |
@@ -67,6 +67,7 @@
 | 听书/朗读 loading 时 Touch Bar 仍可点 / 连点导致条状态错乱 | [ebook/EPUB听书触控栏加载.md](./ebook/EPUB听书触控栏加载.md) |
 | 每日阅读朗读不从暂停处继续 / 正文不跟读高亮 / 当前句没有中文 | [english/每日阅读逐句播放.md](./english/每日阅读逐句播放.md) |
 | 电子书听书与选区朗读同时出声 / 互斥异常                           | [ebook/听书互斥控制.md](./ebook/听书互斥控制.md)                                                                             |
+| 删除的书又出现在书架 / 直链提示「书籍已删除」 / 分类角标不下降    | [ebook/前台删除标记.md](./ebook/前台删除标记.md) §11 排查速查 + [ebook/书籍违规下架.md](./ebook/书籍违规下架.md)             |
 | 生产 `/images/` 400                                               | [chat/对话上传生产访问.md](./chat/对话上传生产访问.md) + [ops/Nginx配置.md](./ops/Nginx配置.md)                                                    |
 | 本地上传落盘 / UPLOAD_ROOT                                        | [ops/上传存储路径.md](./ops/上传存储路径.md)                                                                                             |
 | 插件 registry 跨域 / Vite proxy 不生效 / `/remotes` 404             | [ops/远程注册静态.md](./ops/远程注册静态.md)                                                                                       |
