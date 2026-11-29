@@ -2280,4 +2280,9 @@ export const UPDATE_INFO_BULLETS_EN: Record<
 		description:
 			'While waiting for speech synthesis to start, the macOS Touch Bar no longer shows operable playback controls; pause/resume become available only after audio begins. Fixes desynced listen bar or selection-speak bar state caused by repeatedly tapping system media keys during the loading wait.',
 	},
+	's25-113': {
+		title: 'Policy-based e-book takedown with clear holder messaging',
+		description:
+			'When an administrator removes a source book for a policy violation, it disappears from the public gallery and from the shelves of users who never joined it. Owners and existing readers keep their cards, but see “This book was removed for a policy violation” and “Contact an administrator to restore it”; book files and chapters can no longer be opened. Opening an old reading URL shows the same explanation with a Back to shelf action. Takedown is not deletion: users can still remove their own book or reading record, and making the book public again does not bypass administrator restoration.',
+	},
 };

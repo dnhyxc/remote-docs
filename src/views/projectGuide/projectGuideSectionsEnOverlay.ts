@@ -714,6 +714,11 @@ export const PROJECT_GUIDE_ITEMS_EN: Record<
 		description:
 			'Entry: while reading an EPUB, tap All ideas (lightbulb) or All highlights (highlighter) next to the toolbar TOC button.\nAll ideas: opens a bottom drawer listing every idea in the current book with scroll pagination; the header shows the book title and loaded count; tap an item to jump to its highlight position and open the idea detail.\nAll highlights: opens a bottom drawer listing every user highlight with scroll pagination; tap an item to jump to its position.\nNotes: requires sign-in; data is shared with reading ideas and user highlights. EPUB only; PDF not supported.',
 	},
+	'pg-s16-12': {
+		title: '16.12 What a policy-based book takedown means',
+		description:
+			'Card message: if your source book or a public book you already joined is removed by an administrator for a policy violation, its card stays on your shelf with “This book was removed for a policy violation” and “Contact an administrator to restore it,” explaining why reading is temporarily unavailable.\nReading is blocked: reading controls no longer open the book. An old reading URL shows the same explanation and a Back to shelf button instead of book files or chapters.\nRemoved from discovery: the book disappears from the public gallery and from shelves of users who never joined it, so new readers cannot discover or join it; existing holders keep the explanatory card.\nRestoration: contact an administrator. The owner’s Public / Private switch is separate from policy-based takedown, and making the book public again does not bypass administrator restoration.\nYou can still remove your card: takedown does not automatically delete your data. You can still delete your own book or reading record through the usual confirmation flow; this is personal shelf management, not restoration.',
+	},
 	'pg-s17-1': {
 		title: '17.1 Open the plugin center',
 		description:

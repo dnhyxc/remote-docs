@@ -32,7 +32,7 @@
 | [`setting/`](./setting/)     | 设置页（系统快捷键、主题色等）          | [setting/README.md](./setting/README.md)                                                                                                 |
 | [`meta/`](./meta/)           | 发布与更新同步                          | [meta/README.md](./meta/README.md)、[meta/更新信息只看最新.md](./meta/更新信息只看最新.md)                                                                     |
 | [`pay/`](./pay/)             | Stripe 会员充值、开通与到期             | [pay/Stripe会员计费.md](./pay/Stripe会员计费.md)、[pay/会员激活钩子.md](./pay/会员激活钩子.md) |
-| [`ebook/`](./ebook/)         | 电子书书架、EPUB/PDF 阅读与进度         | [ebook/README.md](./ebook/README.md)                                                                                                     |
+| [`ebook/`](./ebook/)         | 电子书书架、EPUB/PDF 阅读与进度         | [ebook/README.md](./ebook/README.md)、[ebook/书籍违规下架.md](./ebook/书籍违规下架.md) |
 | [`ideas/`](./ideas/)         | **规划态**功能实现思路（架构/流程图）   | [ideas/README.md](./ideas/README.md)                                                                                                     |
 | [`agent/`](./agent/)         | Agent 通用调用与业务消息分表            | [agent/README.md](./agent/README.md)                                                                                                     |
 | [`impact/`](./impact/)       | 跨功能改动影响面分析                    | [impact/README.md](./impact/README.md)                                                                                                   |
@@ -280,6 +280,7 @@
 | 书架已读进度出现很长小数                                          | [ebook/电子书书架进度百分比.md](./ebook/电子书书架进度百分比.md)                                                                               |
 | 电子书书架按书名搜索（Enter 提交、不区分大小写、关闭恢复完整列表） | [ebook/书架标题搜索.md](./ebook/书架标题搜索.md)                                                                                             |
 | 电子书书架「全部」标签分页不准 / 追加加载后顺序错乱            | [ebook/书架全部标签统一分页.md](./ebook/书架全部标签统一分页.md)                                                                             |
+| 电子书违规下架后仍公开可见 / 副本或旧地址仍能读 / 删书文件如何清理 | [ebook/书籍违规下架.md](./ebook/书籍违规下架.md)（可见性与读取拦截） · [ebook/删书文件清理.md](./ebook/删书文件清理.md)（内部清理接口） |
 | EPUB 听书底栏切章 / 暂停续播与系统媒体同步                        | [ebook/EPUB听书栏章节导航.md](./ebook/EPUB听书栏章节导航.md) · [ebook/EPUB听书栏播放头目录.md](./ebook/EPUB听书栏播放头目录.md) · [ebook/EPUB听书软暂停.md](./ebook/EPUB听书软暂停.md) |
 | 听书底栏上下章切到错误邻节（同 spine 多节）                        | [ebook/EPUB听书栏播放头目录.md](./ebook/EPUB听书栏播放头目录.md)                                                                     |
 | 本机听书/听当前第一句无声、第二句正常                               | [english/TTS本地取消结算影响.md](./english/TTS本地取消结算影响.md) · [impact/TTS本地取消结算影响.md](./impact/TTS本地取消结算影响.md) |
