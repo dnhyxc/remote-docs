@@ -20,7 +20,7 @@
 | [`admin/`](./admin/)         | 运营后台（`dnhyxc-ai-admin`：分享管理、笔记预览、后台布局） | [admin/README.md](./admin/README.md)                                                                                  |
 | [`plugins/`](./plugins/)    | 插件/微前端系统（MF、声明式扩展点、插件开发） | [plugins/README.md](./plugins/README.md)                                                                                     |
 | [`tauri/`](./tauri/)         | Tauri 桌面特性（窗口、菜单、全屏）      | [tauri/Tauri窗口缩放揭示.md](./tauri/Tauri窗口缩放揭示.md)                                                                 |
-| [`auth/`](./auth/)           | 认证登录（路由守卫、单端互踢、SecretInput）      | [auth/路由认证.md](./auth/路由认证.md)、[auth/登录单端互踢.md](./auth/登录单端互踢.md)、[auth/401清退链路与多Tab保护.md](./auth/401清退链路与多Tab保护.md)  |
+| [`auth/`](./auth/)           | 认证登录（路由守卫、单端互踢、SecretInput）      | [auth/README.md](./auth/README.md)、[auth/JWT策略单例.md](./auth/JWT策略单例.md)、[auth/路由认证.md](./auth/路由认证.md)、[auth/登录单端互踢.md](./auth/登录单端互踢.md)  |
 | [`style/`](./style/)         | 样式隔离（@scope、Portal、qiankun）    | [style/样式隔离实现.md](./style/样式隔离实现.md)                                                     |
 | [`video/`](./video/)         | 视频播放器（组件化、影院态、画中画）    | [video/视频播放器插件.md](./video/视频播放器插件.md)                                                                           |
 | [`i18n/`](./i18n/)           | 国际化（中英文界面）                    | [i18n/中英双语实现指南.md](./i18n/中英双语实现指南.md)                                                       |
@@ -224,6 +224,7 @@
 | 登录成功瞬间又回到登录页 / cloud-tts 401                          | [auth/登录云端TTS预取401.md](./auth/登录云端TTS预取401.md)                                                                             |
 | 提示「账号已在别处登录」/ 被踢下线 / 退出后旧 token 仍能用        | [auth/登录单端互踢.md](./auth/登录单端互踢.md)（sid/cli 会话槽 + `/auth/logout` 清槽）                                                    |
 | 401 后叠弹多条 Toast / 多标签页互踢误删新 token                    | [auth/401清退链路与多Tab保护.md](./auth/401清退链路与多Tab保护.md)（统一清退入口 + kicked 标记 + Toast 静默窗）                            |
+| 已登录后书架/设置等接口 500，`Unknown authentication strategy "jwt"` | [auth/JWT策略单例.md](./auth/JWT策略单例.md)（策略保持单例；`version=v1` 仍切 `DB_DB1_PORT`） |
 | Tauri 桌面频繁 Toast「网络异常，请检查网络后重试」                | [tauri/Tauri HTTP全方法重试.md](./tauri/Tauri HTTP全方法重试.md)                                                                              |
 | 小程序 EPUB 章节 409 / Processor 无日志 / **已解析换章仍 ~1s** | [ebook/小程序EPUB服务端解析.md](./ebook/小程序EPUB服务端解析.md) §3.1、§4.7、[ideas/小程序EPUB解析逻辑.md](./ideas/miniprogram/小程序EPUB解析逻辑.md) |
 | 强制刷新后 EPUB/PDF 续读位置丢失 / 听书时 progress 请求过频          | [ebook/电子书进度远程防抖影响.md](./ebook/电子书进度远程防抖影响.md)                                                                     |

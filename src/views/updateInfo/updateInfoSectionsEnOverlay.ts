@@ -149,6 +149,11 @@ export const UPDATE_INFO_BULLETS_EN: Record<
 		description:
 			'When your session expires or you are signed out elsewhere, you now see a single clear notice instead of a burst of "please sign in" / "failed to load" toasts. Multiple browser tabs no longer interfere with each other—a tab signed out elsewhere will not wipe the fresh session another tab just signed in; each tab notifies and redirects on its own.',
 	},
+	's2-20': {
+		title: 'Signed-in requests no longer fail as server errors',
+		description:
+			'Fixed a bug where signed-in actions such as the bookshelf and settings all failed with a server error. Credentials are checked normally; a disabled or deleted account is asked to sign in again instead of seeing a server error.',
+	},
 	's3-1': {
 		title: 'One frontend for desktop and browser',
 		description:
