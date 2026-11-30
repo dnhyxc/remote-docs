@@ -30,6 +30,7 @@
 | [english/语境选择速练.md](./english/语境选择速练.md) | **语境四选一**（不采纳）：只点选已到期的词，不增加新输入。快速学习见 [真文点词](./english/真文点词.md) |
 | [english/短文批改插件.md](./english/短文批改插件.md) | **短文批改**（不采纳）：一篇作文的输出纠错。快速学习见 [真文点词](./english/真文点词.md) |
 | [auth/登录互斥踢下线.md](./auth/登录互斥踢下线.md) | **登录互斥踢下线**（规划）：JWT `sid`+`cli`，Redis 按 `web`/`mini` 分槽；Web/桌面同槽互踢，小程序与 Web/桌面互不踢；401 + `notifyUnauthorized`；无多设备白名单 / 推送踢人 |
+| [auth/用户账号启停删除.md](./auth/用户账号启停删除.md) | **前台用户启停与删除**（规划）：用户管理列表对产品账号启用、禁用、软删除和恢复；`user` 加 `isActive` 与 `deletedAt`；签发和 JWT 都读这两列；不物理删除、不改用户名 |
 | [english/英语Agent记忆.md](./english/英语Agent记忆.md) | **英语 Agent 记忆**（规划）：置顶学习者快照（阅读档是否保存、到期数、最近错题、用户可改偏好）+ 按 token 裁剪的会话工作记忆；折叠改到回合结束后并用消息 id 做水印；不引入向量事实库 |
 | [english/阅读模型过载降级.md](./english/阅读模型过载降级.md) | **阅读模型过载降级**（M1 已落地）：每日阅读默认 `glm-4.7-flash` 遇智谱 1305「访问量过大」时，分码退避 + 模型冷却，降级到同 Key `glm-4-flash`；互补已落地的 [阅读限流重试](./english/阅读限流重试.md)；M2 SSE 提示 / M3 硅基三级未做 |
 | [english/主模型后再分类.md](./english/主模型后再分类.md) | **主模型后再分类**（规划）：`allVocabCategoryText` 收成工具 `el_vocab_classify`，主模型调用后才分类；分类 `maxTokens` 改为该模型最大输出 65536，不再用 1500 |
