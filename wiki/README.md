@@ -68,6 +68,7 @@
 | 每日阅读朗读不从暂停处继续 / 正文不跟读高亮 / 当前句没有中文 | [english/每日阅读逐句播放.md](./english/每日阅读逐句播放.md) |
 | 电子书听书与选区朗读同时出声 / 互斥异常                           | [ebook/听书互斥控制.md](./ebook/听书互斥控制.md)                                                                             |
 | 删除的书又出现在书架 / 直链提示「书籍已删除」 / 分类角标不下降    | [ebook/前台删除标记.md](./ebook/前台删除标记.md) §11 排查速查 + [ebook/书籍违规下架.md](./ebook/书籍违规下架.md)             |
+| 打开已删除/下架的书仍渲染正文 / 想法划线连弹错误                  | [ebook/阅读页不可读拦截.md](./ebook/阅读页不可读拦截.md)                                                                       |
 | 生产 `/images/` 400                                               | [chat/对话上传生产访问.md](./chat/对话上传生产访问.md) + [ops/Nginx配置.md](./ops/Nginx配置.md)                                                    |
 | 本地上传落盘 / UPLOAD_ROOT                                        | [ops/上传存储路径.md](./ops/上传存储路径.md)                                                                                             |
 | 插件 registry 跨域 / Vite proxy 不生效 / `/remotes` 404             | [ops/远程注册静态.md](./ops/远程注册静态.md)                                                                                       |
@@ -128,6 +129,7 @@
 | remotes registry 仍被缓存 / 桌面吃旧清单                            | [ops/远程无存储缓存.md](./ops/远程无存储缓存.md)                                                                                           |
 | 资源库词条刷新 / 重开应用后回到首屏（续读丢失）                      | [english/资源库词条续读.md](./english/资源库词条续读.md)（跨会话持久化 + 双向分页 + keepalive flush）· [english/文库单词列表缓存.md](./english/文库单词列表缓存.md)（会话内缓存，姊妹稿） |
 | 想关闭 / 一键清除某个侧栏模块的续读（收藏/错题/记词记录/单词库/语句库） | [english/续读模块开关.md](./english/续读模块开关.md)（服务端持久化模块开关 + 侧栏齿轮菜单 + 列表 Hook 订阅 revision 自动重载） |
+| 英语侧栏卡片想换顺序 / 拖拽跑出边界 / 刷新或换号后顺序异常 | [english/侧栏卡片拖拽排序.md](./english/侧栏卡片拖拽排序.md)（双列交换与碰撞检测 + 滚动/瀑布流约束 + 按账号持久化与失败回滚） |
 | 英语学习「学习笔记」空白或 CORS                                     | [english/学习笔记远程.md](./english/学习笔记远程.md)                                                                                    |
 | 学习笔记富文本编辑器（Tiptap 升级 / HTML 存储）                     | [english/学习笔记富文本编辑.md](./english/学习笔记富文本编辑.md)                                                                          |
 | 学习笔记未保存橙点 / 保存图标脏标记                                 | [english/学习笔记脏保存.md](./english/学习笔记脏保存.md)                                                                            |
@@ -174,6 +176,7 @@
 | 知识库自定义分类（新建/重命名/删除/排序/归档/Tab 筛选/默认分类播种） | [knowledge/知识库分类管理.md](./knowledge/知识库分类管理.md)                                                                                     |
 | 知识库/电子书列表公开优先排序 + 电子书非本人书不可改分类           | [knowledge/公开优先排序.md](./knowledge/公开优先排序.md)                                                                                       |
 | 知识库文档留言（顶栏入口、条数、分页、公开不自动放出）             | [knowledge/文档留言.md](./knowledge/文档留言.md)                                                                                               |
+| 留言出现星号打码 / 敏感词与手机号微信被过滤                        | [knowledge/留言敏感词过滤.md](./knowledge/留言敏感词过滤.md)                                                                                   |
 | 对话运行久后 Node OOM / 附件重复解析                              | [chat/对话内存溢出.md](./chat/对话内存溢出.md)                                                                                                     |
 | 流式输出时代码块无法横向滚动                                      | [chat/流式代码块滚动.md](./chat/流式代码块滚动.md)                                                                             |
 | 对话/知识库发送钮重复实现 / 语音菜单状态机散落 ChatEntry           | [chat/消息发送按钮封装.md](./chat/消息发送按钮封装.md)（`MessageSendButton` 视觉底座 + `MessageSendControl` 三态状态机抽取） |
@@ -323,7 +326,7 @@
 | 英语学习 Agent 怎么测、怎样算通过 | [english/英语Agent测试验收.md](./english/英语Agent测试验收.md)（功能测试清单 + 必须通过 / 应当通过） |
 | Agent 说「已生成单词卡」但界面没卡 / 整库问法不出卡或重复出卡 | [english/整库问法稳定出卡.md](./english/整库问法稳定出卡.md)（listIntent + matchLibraries + inventoryCardDecision + inventoryFallback 兜底） |
 | Agent 大列表刷屏 / 清单卡片过期想重取 / 触顶被截断想继续 | [english/Agent大结果旁路展示.md](./english/Agent大结果旁路展示.md)（spill 旁路卡片 + elResourceList SSE + el_resources 快照 + finish 事件触顶继续） |
-| Agent 按类别列词/列句不生效 / 同类别再问重复判定 / 分类卡挂出后不再补充 | [english/词句分类列出.md](./english/词句分类列出.md)（el_vocab_classify / el_classic_classify + 分类缓存键 + 前端工具标签） |
+| Agent 按类别列词/列句不生效 / 同类别再问重复判定 / 分类卡挂出后不再补充 | [ideas/english/语句库分类列出.md](./ideas/english/语句库分类列出.md)（规划：el_vocab_classify / el_classic_classify + 分类缓存键 + 前端工具标签） |
 | 分类卡挂出后 Agent 停下不再续答 / 整类收藏一次只收了一张卡 / 语句收藏量词写「个」 | [english/筛选卡续答与整类收藏.md](./english/筛选卡续答与整类收藏.md)（FILTER_SHOWN_MARK + filtered 角标 + pickFavoriteCards 多卡 + proposalReceipt contentKind） |
 | 切走对话仍看到旧确认条 / 回执落到错的会话 / 提交中状态跨会话串台 | [english/确认条按会话隔离.md](./english/确认条按会话隔离.md)（EnglishSessionRuntime 下沉 pendingProposal + store getter 按 activeSessionId 代理） |
 | 对话里让 Agent 生成每日阅读没反应 / 用的档位不对 | [english/每日阅读Agent自选生成.md](./english/每日阅读Agent自选生成.md)（parseReadingOverride 原话解析 + resolveAgentManual 以已保存档为底 + generate_manual/gen_status） |

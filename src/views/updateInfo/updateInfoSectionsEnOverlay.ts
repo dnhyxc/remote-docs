@@ -2295,4 +2295,19 @@ export const UPDATE_INFO_BULLETS_EN: Record<
 		description:
 			'Deleting a book from your shelf no longer permanently removes the book or your reading progress. Instead the book is marked as deleted and disappears from your shelf, the public gallery, and category counts, while its files, chapters, reading progress, highlights, and notes are kept. The delete confirmation now says the book and reading progress will be kept, instead of warning that it cannot be undone. Opening an old reading URL of a deleted book shows “This book has been deleted.” with a Back to shelf button, and reading is blocked. This is separate from an administrator’s policy-based takedown (which says “This book was removed for a policy violation”); contact an administrator if you need a deleted book restored.',
 	},
+	's25-115': {
+		title: 'Sensitive words and contact info masked in knowledge comments',
+		description:
+			'Comments on public documents now mask abusive, political, violent, or sexual terms, as well as phone numbers, QQ, WeChat, URLs, and emails, replacing them with * based on their original length to keep discussions clean. The original text is still stored in full, so administrators reviewing it see the original; masking affects display only, never blocks you from posting, and does not affect likes, replies, or paging.',
+	},
+	's25-116': {
+		title: 'Unreadable books show one clear notice instead of error spam',
+		description:
+			'When a book has been removed by an administrator, deleted by its owner, or taken down, opening its old reading URL now shows the matching unreadable notice with a Back to shelf button instead of rendering the body. It also no longer fires a chain of error toasts as related thoughts and highlights fail, and the book is removed from your shelf list. Reading, thoughts, and highlights for normal books are unaffected.',
+	},
+	's25-117': {
+		title: 'Drag to reorder English Learning sidebar cards',
+		description:
+			'Each of the 12 cards in the English Learning home sidebar now has a six-dot handle beside its title. Drag one card onto another to swap their positions without moving the cards between them; buttons, menus, and scrolling inside cards still work normally. For signed-in users, the order is saved to the account and restored after refresh, on another device, or after signing in again. Handles are temporarily disabled while saving, and a failed save restores the previous order with an error message. Signed-out users can reorder for the current session with a sign-in prompt; switching accounts or signing out clears the previous account’s local order. A separate Restore default order action is not included yet.',
+	},
 };
