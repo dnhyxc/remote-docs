@@ -1,6 +1,6 @@
 阅读对象：为本平台开发 React / Vue Module Federation 子应用（插件），以及 untrusted iframe 隔离子应用的前端开发者。
 
-目标：从零搭好工程、正确导出 expose、配置 Registry，并在 Host 内获得与独立预览一致的样式（含 Tooltip / Dialog / Teleport）；多页插件须 expose 路由壳并正确挂载 activate；不进侧栏、嵌在英语学习已有页面里的插件见第 14 章（三种挂法、从文件到启用的步骤、`modules:point`）；第三方不可信场景走 iframe + postMessage，并正确接入主题/强调色外观快照。
+目标：从零搭好工程、正确导出 expose、配置 Registry，并在 Host 内获得与独立预览一致的样式（含 Tooltip / Dialog / Teleport）；多页插件须 expose 路由壳并正确挂载 activate；先按第 15 章选定形态，再决定要不要改主项目。不进侧栏、嵌在英语学习已有页面里的插件见第 14 章。英语学习壳里的整页只改注册表。第三方不可信场景走 iframe + postMessage，并正确接入主题/强调色外观快照。
 
 参考实现（仓外 micro-apps）：
 - React 多页：remote-react-shadcn（端口 9010，内存 NavigationProvider）
@@ -9,7 +9,7 @@
 - 契约文档：packages/federation-kit/docs/plugin-guide（尤其 自动路由接入、Vue插件开发、iframe隔离接入）
 - Host 适配层：apps/frontend/src/federation（再导出 @dnhyxc-ai/federation-kit；外观能力见 capabilities/iframeAppearance.ts）
 
-更新日期：2026-11-17
+更新日期：2026-12-08
 
 ## 目录
 
@@ -109,6 +109,14 @@
   - [14.9 挂上去之后看不到](#149-挂上去之后看不到)
   - [14.10 什么时候改主项目](#1410-什么时候改主项目)
   - [14.11 验收](#1411-验收)
+- [15. 增加一种插件要改哪些文件](#15-增加一种插件要改哪些文件)
+  - [15.1 先选形态](#151-先选形态)
+  - [15.2 英语学习布局里的整页](#152-英语学习布局里的整页)
+  - [15.3 顶层菜单](#153-顶层菜单)
+  - [15.4 挂到已有扩展点](#154-挂到已有扩展点)
+  - [15.5 必须改主项目时改哪些文件](#155-必须改主项目时改哪些文件)
+  - [15.6 注册表写在哪](#156-注册表写在哪)
+  - [15.7 验收](#157-验收)
 
 ## 1. 架构与加载模型
 
@@ -1161,6 +1169,7 @@ export function useHostLocale(api?: {
 - ui:toast — showToast / setAppFullscreen / downloadBlob / pickLocalFiles / readIconSvg（插件中心图标，见 §5.10.1）
 - nav:subtree — api.navigate
 - http:plugin-api — api.http.*
+- ui:speech — `api.speech`。朗读，不占扩展点。见第 15.2 节
 - modules:point — 挂到已登记扩展点，得到 `api.modules.point`。接法见第 14 章
 - modules:learningNotes — 学习笔记。不走扩展点
 - modules:chat — 打开某个会话。不走扩展点
@@ -1236,6 +1245,7 @@ framework: "vue" 为上架硬性要求。remoteName 对齐 vite federation.name�
 - entry — …/mf-manifest.json
 - routePath / injectRoute / menu / permissions / preload / trust / iframeUrl
 - host — 嵌进业务页。`surface` 和 `slot` 必须是第 14.2 节表里已有的名字，`icon` 用 SVG URL，`order` 排序。从建文件到启用的步骤见第 14 章
+- layout / areaMenu — 挂进已有产品布局并在该区侧栏出卡片。当前 layout 只有 `english-learning`。步骤见第 15 章。和 `host` 不要同时写：一个插件只占一个挂载面
 发版：部署新产物即可；Host 用 manifest 指纹 bust，不必为刷缓存改 registry updatedAt。
 
 ### 9.5 untrusted（iframe）示例
@@ -1967,7 +1977,7 @@ first-party 下应由 Host @scope。仍污染则查是否绕过 head 注入、�
 
 ## 14. 开发一个页面内嵌插件
 
-这一章只讲一种插件：不进侧栏，嵌在英语学习已经有的页面里。外壳由主项目画，包括按钮、抽屉、抽屉标题。你写的是外壳里面的内容。
+这一章只讲一种插件：不进侧栏，嵌在英语学习已经有的页面里。外壳由主项目画，包括按钮、抽屉、抽屉标题。你写的是外壳里面的内容。英语学习壳里单独占一页、侧栏一张卡片的插件见第 15 章，那种不要写 `host`。
 
 做完一个能在页面上看到的插件，交付这四样：
 
@@ -2396,7 +2406,7 @@ HTTP：
 
 ### 14.10 什么时候改主项目
 
-挂到 14.2 已有的槽：只改子项目和注册表。不要在 `apps/frontend/src/federation/modules/` 下为这个插件新建目录，也不要在 `buildModules` 里加 `modules:<插件 id>`。
+挂到 14.2 已有的槽：只改子项目和注册表。不要在 `apps/frontend/src/federation/modules/` 下为这个插件新建目录，也不要在 `buildModules` 里加 `modules:<插件 id>`。英语学习布局整页、侧栏卡片和朗读不走扩展点，文件清单在第 15 章。
 
 主项目要改的只有这些，改完插件仍用 `modules:point`：
 
@@ -2421,3 +2431,176 @@ HTTP：
 - 错题集插件不会出现在今日复习。两条注册表才会两页都有。
 - 未登录时接口 401，插件显示失败和重试，不自己拼 token。
 - 同一词重复打开不会打出两发请求。关掉抽屉后，带 `word` 的按钮继续转，请求结束后才停。
+
+## 15. 增加一种插件要改哪些文件
+
+先看插件出现在哪，再改文件。选对形态之后，多数插件只动两处：Remote 的 expose，和 `apps/backend/uploads/remotes/plugins-registry.json`。主项目页面、侧栏、扩展点是闭集，表里没写「要改」的格子不要动。
+
+一个插件只占一个挂载面。写了 `layout` 就不要再写 `host`。朗读用权限 `ui:speech`，不要为它占一个 `surface`，也不要在 `points/command.ts` 里为这个插件绑 `play`。
+
+### 15.1 先选形态
+
+| 形态 | 用户在哪看到 | 注册表 | 主项目源码 |
+| --- | --- | --- | --- |
+| A. 已有扩展点 | 单词卡、词库、错题、收藏、复习、每日阅读、阅读页上已经有的槽 | `injectRoute: false`，`host.surface`，`host.slot`，权限含 `modules:point` | 不改。写法、字段、命令见第 14 章 |
+| B. 新扩展点 | 某个页面上还没有可挂的槽 | 与 A 相同 | 要改。见 15.5 |
+| C. 业务页专用整页 | 学习笔记，以及它的独立窗口 | `injectRoute: false`，权限含该页专属模块，例如 `modules:learningNotes` | 要改 `router/routes.ts`，业务页放 `PluginHostPage`。新的英语学习整页不要走这条 |
+| D. 顶层菜单 | 主站左侧菜单里的一项，页面不在英语学习壳里 | `injectRoute: true`（缺省就是 true），并写 `menu` | 不改 |
+| E. 英语学习布局整页 | 英语学习侧栏一张卡片，点进去仍包在英语学习布局里。语句收集是这种 | `layout: "english-learning"`，`injectRoute: false`，`areaMenu` | 不改 |
+
+`injectRoute` 和 `layout` 都写成 true 时，Host 启动结束后仍按 layout 挂，顶层那条不会留下。
+
+### 15.2 英语学习布局里的整页
+
+这种插件交付两样，主项目源码零改动：
+
+1. Remote 默认导出整页组件，入参 `{ api }`。`vite.config.ts` 的 `exposes` 增加对应键。样式仍在入口 `import` 样式文件，沿用第 7 章。
+2. 注册表加一条。下面是语句收集现在的形状，换成你的 `id`、`expose`、`routePath` 即可。`title` 用侧栏卡片上的标题。`description` 给插件中心。侧栏上的短句写在 `areaMenu`，不要拿插件中心的长描述当卡片文案。
+
+```json
+{
+  "id": "englishCollect",
+  "remoteName": "remotePlugins-englishCollect",
+  "expose": "./EnglishCollect",
+  "title": {
+    "zh-CN": "语句和短文收集",
+    "en-US": "Collect sentences and passages"
+  },
+  "description": {
+    "zh-CN": "收集自己的英文语句和短文，并为句子和单词填写中文释义。",
+    "en-US": "Collect your own sentences and passages, and add Chinese glosses."
+  },
+  "routePath": "/english-learning/collect",
+  "entry": "http://127.0.0.1:9008/mf-manifest.json",
+  "version": "1.0.0",
+  "hostApiRange": "^1.0.0",
+  "injectRoute": false,
+  "layout": "english-learning",
+  "areaMenu": {
+    "area": "english-learning",
+    "description": {
+      "zh-CN": "短语、一句或一篇都行",
+      "en-US": "A phrase, sentence, or passage"
+    },
+    "actionHint": {
+      "zh-CN": "开始收集，或查看已经记下的",
+      "en-US": "Start collecting, or open what you saved"
+    },
+    "actions": [
+      {
+        "label": { "zh-CN": "去收集", "en-US": "Go collect" },
+        "to": "/english-learning/collect?view=compose"
+      },
+      {
+        "label": { "zh-CN": "已收集", "en-US": "Collected" },
+        "to": "/english-learning/collect?view=list"
+      }
+    ]
+  },
+  "permissions": ["ui:toast", "nav:subtree", "http:plugin-api", "ui:speech"],
+  "preload": "route",
+  "enabled": true,
+  "trust": "first-party"
+}
+```
+
+路径规则：
+
+- `layout` 现在只能写 `english-learning`。写成别的，控制台有一条 `[federation] unknown layout`，路由和侧栏都不会出现。
+- `routePath` 必须是 `/english-learning/` 后面再接一段，例如 `/english-learning/collect`。写成 `/english-learning` 会占掉首页，被丢掉。写成 `/english-learning-extra/a` 也对不上，被丢掉。
+- 宿主把这段相对路径挂进英语学习布局的子路由。不要在 `apps/frontend/src/router/routes.ts` 再写一条同路径。
+- `areaMenu.area` 写 `english-learning`。`actions[].to` 只能是本插件的 `routePath`，或以它加 `?`、`#`、`/` 开头。写成 `/chat` 的按钮不显示，也不会跳走。
+- `actions` 缺省或空数组时，卡片用 `title` 链到 `routePath`。
+- 图标用 `areaMenu.icon`，没有再用 `host.icon`，值是 SVG 的 URL。都没有就画一枚拼图。这类卡片共用宿主固定的青色渐变，注册表里不能写颜色 class。
+- 卡片在侧栏里的键是 `plugin:<id>`。`id` 只能是 1 到 64 位的字母、数字、下划线、连字符。拖过之后位置才写入该用户的侧栏顺序；新启用、还没拖过的排在末尾。下架再启用，也会回到末尾。
+- 下架之后路由还在。打开原来的地址，页内是已下架文案，不是 404。
+
+需要朗读时，权限加上 `ui:speech`，组件里用 `api.speech`。没写这项权限时 `api.speech` 是 `undefined`，自己用 `speechSynthesis` 兜底即可。
+
+```ts
+await api.speech?.speak({
+  text,
+  onAwaiting: (waiting) => setLoading(waiting),
+  isActive: () => stillPlaying(),
+});
+
+await api.speech?.speak({
+  text,
+  mode: 'article',
+  onSentence: (sentence) => mark(sentence),
+  onAwaiting: (waiting) => setLoading(waiting),
+  isActive: () => stillPlaying(),
+});
+
+api.speech?.pause();
+const stayed = api.speech?.resume();
+api.speech?.stop();
+```
+
+- 不传 `mode` 就是单句。缓存夹固定是 `plugin_speech`，标题取文本前 80 个字符。插件不能指定词卡或阅读的缓存夹。
+- `mode: 'article'` 按句回调 `onSentence`，参数是这一句的文本。提前触发的那一次不会回调。
+- `pause` 只暂停介质，`speak` 的 Promise 不结束。`resume` 返回 `false` 表示没有可接上的软暂停，调用方再重播。
+- `stop` 会停掉宿主当前正在播放的声音，包括别的页面正在播的。
+
+`onSentence` 是函数，过不了 iframe 的 postMessage。`trust: "untrusted"` 的插件不要依赖这组回调。
+
+### 15.3 顶层菜单
+
+Remote 照常 expose。注册表写 `menu`，`injectRoute` 省略或写 true，不要写 `layout`，也不要写 `host`。
+
+```json
+{
+  "id": "myPlayer",
+  "remoteName": "myPlayer",
+  "expose": "./App",
+  "title": { "zh-CN": "播放器", "en-US": "Player" },
+  "routePath": "/my-player",
+  "entry": "http://127.0.0.1:9008/mf-manifest.json",
+  "version": "1.0.0",
+  "hostApiRange": "^1.0.0",
+  "menu": { "order": 100, "icon": "https://example.com/icon.svg" },
+  "permissions": ["ui:toast", "nav:subtree"],
+  "preload": "route",
+  "enabled": true,
+  "trust": "first-party"
+}
+```
+
+Host 启动时把这条路由加到主布局下，地址就是 `routePath`。它不进英语学习布局，侧栏也不会出现 `plugin:<id>` 卡片。`menu` 省略则只有路由、没有左侧菜单。
+
+### 15.4 挂到已有扩展点
+
+`host.surface` 和 `host.slot` 必须是第 14.2 节表里已有的名字，权限含 `modules:point`，`injectRoute: false`，不写 `menu`，不写 `layout`。组件读 `api.modules.point`。从建文件到启用的步骤、载荷字段和命令表都在第 14 章。这种插件主项目源码不改。
+
+词卡、每日阅读文章上已有的 `play` / `stop` 仍是扩展点命令，留在主项目。新插件要朗读时用 15.2 的 `api.speech`，不要再往 `english.collect` 这种点上加命令。
+
+### 15.5 必须改主项目时改哪些文件
+
+| 你要的东西 | 改这些 | 不要改这些 |
+| --- | --- | --- |
+| 又一个英语学习整页、侧栏卡片，或给这种页面加朗读 | Remote，以及注册表的 `layout`、`areaMenu`、`ui:speech` | `router/routes.ts`、`EnglishSidebar.tsx`、`points/catalog.ts`、`points/command.ts` |
+| 一个新的布局 id，例如电子书壳里的整页 | `apps/frontend/src/federation/runtime/layoutRoutes.ts` 的 `LAYOUTS` 加一行。值是该布局路由的 `path`，并且这条路由已经是主布局的子路由 | 不要用路径前缀猜测。`/english-learning/notes/popout` 在英语学习路径下，但它不在英语学习布局里，所以学习笔记弹窗仍是形态 C |
+| 英语学习以外的产品区侧栏 | 那个区域的页面调用 `useAreaPlugins(area)`，自己画卡片。注册表 `areaMenu.area` 写成同一个 area | `packages/federation-kit/src/enabled/areaMenu.ts` 不用改。英语学习的 `plugin:` 顺序只存在英语学习侧栏，不会自动出现在别的区域 |
+| 新的槽，或页面上还没有的点 | `apps/frontend/src/federation/points/catalog.ts` 增加点或槽，目标页面放 `HostPoint`。动作槽要写 `opens`，页面再放对应抽屉槽的 `HostPoint`。字段来自 `usePointContext` 和 `<HostPoint payload>`。无页面闭包的命令写在 `points/command.ts`，有闭包的在该页 effect 里绑定 | 不要在 `federation/modules/` 下为这个插件新建目录，不要加 `modules:<插件 id>` |
+| 学习笔记这种专属能力和独立窗口 | 静态路由、业务页 `PluginHostPage`、对应 `modules:*` | 新的英语学习整页不要复制这条 |
+| 英语学习侧栏里一张宿主自己的卡片（不是插件） | 前端 `apps/frontend/src/views/englishLearning/sidebar/cardKeys.ts` 和后端 `apps/backend/src/services/english-learning/english-learning-sidebar-card.constants.ts` 各加同一个键，侧栏 `cardNodes` 登记节点 | 不要把 `plugin:` 键写进这两张表。后端只补缺失的宿主键，不补插件键。保存顺序的 DTO 只要求字符串数组 |
+
+未知 layout、对不上的子路径、越界的 `to`，都是静默跳过。插件中心启用了但页面没有，先对这三条，再看是不是没重新拉取注册表。
+
+### 15.6 注册表写在哪
+
+文件是 `apps/backend/uploads/remotes/plugins-registry.json`。插件中心保存也会写这一份。Host 启动时会强制拉取。本地改完 JSON 后，在插件中心重新拉取再启用。
+
+权限写在注册表里，由管理员合并。插件包自己不能给自己加 `ui:speech` 或 `modules:point`。
+
+侧栏顺序接口会留下格式正确的 `plugin:<id>`，并仍把缺失的宿主键补到末尾。它不认识注册表，所以不会自动补上没保存过的插件键；那部分由英语学习侧栏在内存里补到末尾，直到用户拖一次。
+
+### 15.7 验收
+
+- 注册表里新的 `id` 不出现在主项目源码中。启用后，英语学习侧栏有这张卡片，点进去的地址在 `/english-learning/<子路径>`，外层仍是英语学习布局。
+- `layout` 写成 `ebook`：控制台一条 unknown layout，侧栏和页面都没有这项。
+- 下架：卡片消失。打开原来的地址，看到已下架，不是 404。
+- `actions[].to` 写成 `/chat`：这个按钮不出现。
+- 权限没有 `ui:speech`：`api.speech` 是 `undefined`。有这项时，单句朗读的缓存夹是 `plugin_speech`，短文能按句收到文本。
+- 把插件卡片拖到宿主卡片之间，刷新后位置还在。关掉再启用一个从未拖过的插件，它出现在末尾。
+- 词卡播放、顶层 `injectRoute` 插件、学习笔记独立窗口仍按原来的方式工作。

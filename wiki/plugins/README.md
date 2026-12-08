@@ -21,6 +21,7 @@
 |------|------|
 | [插件开发指南.md](./插件开发指南.md) | Remote 环境、组件、样式、HostBridge、构建与发布。页面内嵌插件的现行接口是 `api.modules.point` |
 | [宿主插件集成指南.md](./宿主插件集成指南.md) | 主站自动路由、手动挂载、Host Surface 与不可信 iframe 的接入方式 |
+| [布局整页插件.md](./布局整页插件.md) | **英语学习壳内整页插件**：`layout` 子路由、`areaMenu` 侧栏卡片、`ui:speech`；语句收集已迁出宿主专用页 |
 | [模块联邦实现指南.md](./模块联邦实现指南.md) | Module Federation 清单、运行时加载、共享依赖与插件描述符的整体实现 |
 | [插件注册宿主API.md](./插件注册宿主API.md) | Registry 的 `hostApi` / `hostApiRange` 校验与兼容规则 |
 | [动态插件系统.md](./动态插件系统.md) | 动态插件系统早期完整实现与演进基线 |

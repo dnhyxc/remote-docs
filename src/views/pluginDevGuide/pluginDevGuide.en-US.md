@@ -1,6 +1,6 @@
 Audience: frontend developers building React / Vue Module Federation remotes (plugins) and untrusted iframe remotes for this host.
 
-Goal: scaffold the project, export exposes correctly, register in the Host registry, match standalone styling when embedded (Tooltip / Dialog / Teleport); multi-page remotes must expose a router shell with activate; plugins that stay off the sidebar and embed in an existing English-learning page are chapter 14 (three mounts, files through enablement, `modules:point`); third-party untrusted remotes use iframe + postMessage and must apply Host appearance snapshots (theme / accent).
+Goal: scaffold the project, export exposes correctly, register in the Host registry, match standalone styling when embedded (Tooltip / Dialog / Teleport); multi-page remotes must expose a router shell with activate; pick a form in chapter 15 before editing the host. Plugins that stay off the sidebar and embed in an existing English-learning page are chapter 14. A full page inside the English-learning shell is registry-only. Third-party untrusted remotes use iframe + postMessage and must apply Host appearance snapshots (theme / accent).
 
 References (micro-apps outside this monorepo):
 - React multi-page: remote-react-shadcn (port 9010, in-memory NavigationProvider)
@@ -9,7 +9,7 @@ References (micro-apps outside this monorepo):
 - Contracts: packages/federation-kit/docs/plugin-guide
 - Host adapter: apps/frontend/src/federation (re-exports @dnhyxc-ai/federation-kit; appearance via capabilities/iframeAppearance.ts)
 
-Updated: 2026-11-17
+Updated: 2026-12-08
 
 ## Contents
 
@@ -109,6 +109,14 @@ Updated: 2026-11-17
   - [14.9 It does not show up](#149-it-does-not-show-up)
   - [14.10 When the host project has to change](#1410-when-the-host-project-has-to-change)
   - [14.11 Acceptance](#1411-acceptance)
+- [15. Which files a new plugin kind touches](#15-which-files-a-new-plugin-kind-touches)
+  - [15.1 Pick one form](#151-pick-one-form)
+  - [15.2 Full page inside English learning](#152-full-page-inside-english-learning)
+  - [15.3 Top-level menu](#153-top-level-menu)
+  - [15.4 An existing extension point](#154-an-existing-extension-point)
+  - [15.5 Host files, only when you must](#155-host-files-only-when-you-must)
+  - [15.6 Where the registry lives](#156-where-the-registry-lives)
+  - [15.7 Acceptance](#157-acceptance)
 
 ## 1. Architecture & loading
 
@@ -1125,7 +1133,7 @@ export function useHostLocale(api?: {
 
 ### 9.1 Permissions
 
-ui:toast (showToast / setAppFullscreen / downloadBlob / pickLocalFiles / readIconSvg — plugin-center icons, §5.10.1), nav:subtree, http:plugin-api, modules:point (a registered extension point, including `ebook.read`; chapter 14), modules:learningNotes, modules:chat (those two are not extension points). Least privilege; null-check APIs. A permission you did not list is undefined on the bridge.
+ui:toast (showToast / setAppFullscreen / downloadBlob / pickLocalFiles / readIconSvg — plugin-center icons, §5.10.1), nav:subtree, http:plugin-api, ui:speech (`api.speech`; speech, not an extension point; §15.2), modules:point (a registered extension point, including `ebook.read`; chapter 14), modules:learningNotes, modules:chat (those two are not extension points). Least privilege; null-check APIs. A permission you did not list is undefined on the bridge.
 
 ### 9.2 React registry sample
 
@@ -1190,7 +1198,7 @@ Set framework: "vue". Align remoteName/expose with vite config.
 
 ### 9.4 Field cheat-sheet
 
-id, remoteName, expose, framework, entry, routePath, injectRoute, menu, permissions, preload, trust, iframeUrl, host (`surface` and `slot` must already exist in the §14.2 table, SVG `icon`, `order`). Files through enablement: chapter 14. Deploy new dist for cache bust—Host fingerprints mf-manifest.json.
+id, remoteName, expose, framework, entry, routePath, injectRoute, menu, permissions, preload, trust, iframeUrl, host (`surface` and `slot` must already exist in the §14.2 table, SVG `icon`, `order`; chapter 14), layout / areaMenu (mount inside an existing product layout and show a card there; the only layout id today is `english-learning`; chapter 15). Do not set `host` and `layout` on the same plugin. Deploy new dist for cache bust—Host fingerprints mf-manifest.json.
 
 ### 9.5 untrusted iframe sample
 
@@ -1882,7 +1890,7 @@ Check channel (dnhyxc-mf-iframe), pluginId===registry.id, iframeUrl reachable an
 
 ## 14. Build a plugin inside an existing page
 
-This chapter is for one kind of plugin: it stays off the sidebar and mounts inside a page English learning already has. The host draws the chrome: the icon button, the drawer, and the drawer title. You draw what goes inside.
+This chapter is for one kind of plugin: it stays off the sidebar and mounts inside a page English learning already has. The host draws the chrome: the icon button, the drawer, and the drawer title. You draw what goes inside. A full page that owns one English-learning sidebar card is chapter 15. That kind does not set `host`.
 
 A plugin that actually shows up on the page is these four things:
 
@@ -2311,7 +2319,7 @@ Opening the same word twice must not fire two requests. After the drawer closes,
 
 ### 14.10 When the host project has to change
 
-Mounting on a slot that already exists in §14.2 is the plugin repo plus the registry. Do not add a directory under `apps/frontend/src/federation/modules/`, and do not add `modules:<plugin id>` inside `buildModules`.
+Mounting on a slot that already exists in §14.2 is the plugin repo plus the registry. Do not add a directory under `apps/frontend/src/federation/modules/`, and do not add `modules:<plugin id>` inside `buildModules`. A full page in the English-learning layout, its sidebar card, and speech do not use an extension point. The file list is chapter 15.
 
 The host changes only for the cases below. The plugin still uses `modules:point` afterwards:
 
@@ -2336,3 +2344,176 @@ The vocabulary list drawer puts counts in its title and skips the enter animatio
 - A mistakes plugin does not appear on today's review. Two registry rows are required for both pages.
 - A 401 shows failure and retry. The plugin does not attach a token.
 - Opening the same word twice does not fire two requests. After the drawer closes, a button whose payload has `word` keeps spinning until the request finishes.
+
+## 15. Which files a new plugin kind touches
+
+Pick where the plugin shows up, then edit files. For the matching form, most plugins touch two places: the remote's expose, and `apps/backend/uploads/remotes/plugins-registry.json`. Host pages, the sidebar, and extension points are a closed set. Leave a file alone unless the table says to change it.
+
+One plugin has one mount. If you set `layout`, do not also set `host`. Speech is the `ui:speech` permission. Do not spend a `surface` on it, and do not bind `play` for that plugin in `points/command.ts`.
+
+### 15.1 Pick one form
+
+| Form | Where the user sees it | Registry | Host source |
+| --- | --- | --- | --- |
+| A. Existing extension point | A slot that already exists on a word card, a library, mistakes, favorites, review, daily reading, or the reader | `injectRoute: false`, `host.surface`, `host.slot`, permission `modules:point` | No change. Fields and commands are chapter 14 |
+| B. New extension point | A page that has no slot yet | Same as A | Yes. See §15.5 |
+| C. Page-owned full screen | Learning notes, including its separate window | `injectRoute: false`, plus that page's module, for example `modules:learningNotes` | Yes: `router/routes.ts` and a `PluginHostPage` on that page. A new English-learning page does not use this form |
+| D. Top-level menu | One item on the main app menu, outside the English-learning shell | `injectRoute: true` (the default) and `menu` | No change |
+| E. English-learning layout page | One card on the English-learning sidebar. The page stays inside that layout. Sentence collect is this form | `layout: "english-learning"`, `injectRoute: false`, `areaMenu` | No change |
+
+If both `injectRoute` and `layout` are true, the host keeps the layout route after startup. The top-level route does not remain.
+
+### 15.2 Full page inside English learning
+
+This plugin ships two things. Host source stays untouched:
+
+1. A default-exported page component with props `{ api }`. Add its key under `exposes` in `vite.config.ts`. Import styles from the expose entry, as in chapter 7.
+2. One registry row. The shape below is sentence collect as it ships. Replace `id`, `expose`, and `routePath`. `title` is the sidebar card title. `description` is the plugin center. The short lines on the card live in `areaMenu`. Do not reuse the long plugin-center description as the card copy.
+
+```json
+{
+  "id": "englishCollect",
+  "remoteName": "remotePlugins-englishCollect",
+  "expose": "./EnglishCollect",
+  "title": {
+    "zh-CN": "语句和短文收集",
+    "en-US": "Collect sentences and passages"
+  },
+  "description": {
+    "zh-CN": "收集自己的英文语句和短文，并为句子和单词填写中文释义。",
+    "en-US": "Collect your own sentences and passages, and add Chinese glosses."
+  },
+  "routePath": "/english-learning/collect",
+  "entry": "http://127.0.0.1:9008/mf-manifest.json",
+  "version": "1.0.0",
+  "hostApiRange": "^1.0.0",
+  "injectRoute": false,
+  "layout": "english-learning",
+  "areaMenu": {
+    "area": "english-learning",
+    "description": {
+      "zh-CN": "短语、一句或一篇都行",
+      "en-US": "A phrase, sentence, or passage"
+    },
+    "actionHint": {
+      "zh-CN": "开始收集，或查看已经记下的",
+      "en-US": "Start collecting, or open what you saved"
+    },
+    "actions": [
+      {
+        "label": { "zh-CN": "去收集", "en-US": "Go collect" },
+        "to": "/english-learning/collect?view=compose"
+      },
+      {
+        "label": { "zh-CN": "已收集", "en-US": "Collected" },
+        "to": "/english-learning/collect?view=list"
+      }
+    ]
+  },
+  "permissions": ["ui:toast", "nav:subtree", "http:plugin-api", "ui:speech"],
+  "preload": "route",
+  "enabled": true,
+  "trust": "first-party"
+}
+```
+
+Path rules:
+
+- `layout` may only be `english-learning` today. Any other id logs `[federation] unknown layout` once and mounts nowhere.
+- `routePath` must continue past `/english-learning/`, for example `/english-learning/collect`. `/english-learning` would take the layout home and is dropped. `/english-learning-extra/a` does not match and is dropped.
+- The host inserts that relative path as a child of the English-learning layout. Do not add the same path again in `apps/frontend/src/router/routes.ts`.
+- `areaMenu.area` is `english-learning`. Each `actions[].to` must equal this plugin's `routePath`, or start with that path plus `?`, `#`, or `/`. A `to` of `/chat` is not shown and does not navigate.
+- An omitted or empty `actions` list makes the card link `title` to `routePath`.
+- The icon is `areaMenu.icon`, then `host.icon`, and the value is an SVG URL. With neither, the card shows a puzzle icon. Every card of this kind uses the host's fixed cyan gradient. The registry cannot pass a color class.
+- The sidebar key is `plugin:<id>`. `id` is 1 to 64 characters of letters, digits, underscore, or hyphen. Position is saved only after a drag. A newly enabled plugin that has never been dragged is appended. Disabling and enabling it again appends it again.
+- Delisting keeps the route. The original URL shows the delisted message, not a 404.
+
+To speak, add `ui:speech` and call `api.speech`. Without that permission `api.speech` is `undefined`. Fall back to `speechSynthesis` in the remote.
+
+```ts
+await api.speech?.speak({
+  text,
+  onAwaiting: (waiting) => setLoading(waiting),
+  isActive: () => stillPlaying(),
+});
+
+await api.speech?.speak({
+  text,
+  mode: 'article',
+  onSentence: (sentence) => mark(sentence),
+  onAwaiting: (waiting) => setLoading(waiting),
+  isActive: () => stillPlaying(),
+});
+
+api.speech?.pause();
+const stayed = api.speech?.resume();
+api.speech?.stop();
+```
+
+- Omitting `mode` speaks one utterance. The cache folder is fixed at `plugin_speech`. The cache title is the first 80 characters. A plugin cannot choose the vocab or reading folders.
+- `mode: 'article'` calls `onSentence` with that sentence's text. The early tick is skipped.
+- `pause` pauses the media. The `speak` promise stays pending. `resume` returns `false` when there is nothing soft-paused to continue, and the caller starts again.
+- `stop` stops whatever the host is playing, including audio from another page.
+
+`onSentence` is a function and cannot cross an iframe `postMessage`. A `trust: "untrusted"` plugin must not depend on these callbacks.
+
+### 15.3 Top-level menu
+
+Expose the remote as usual. Set `menu`. Omit `injectRoute` or set it true. Do not set `layout` or `host`.
+
+```json
+{
+  "id": "myPlayer",
+  "remoteName": "myPlayer",
+  "expose": "./App",
+  "title": { "zh-CN": "播放器", "en-US": "Player" },
+  "routePath": "/my-player",
+  "entry": "http://127.0.0.1:9008/mf-manifest.json",
+  "version": "1.0.0",
+  "hostApiRange": "^1.0.0",
+  "menu": { "order": 100, "icon": "https://example.com/icon.svg" },
+  "permissions": ["ui:toast", "nav:subtree"],
+  "preload": "route",
+  "enabled": true,
+  "trust": "first-party"
+}
+```
+
+On startup the host adds this route under the main layout. The URL is `routePath`. It is not inside the English-learning layout, and the English sidebar does not grow a `plugin:<id>` card. Omitting `menu` keeps the route and skips the left menu.
+
+### 15.4 An existing extension point
+
+`host.surface` and `host.slot` must already be in the §14.2 table. Include `modules:point`, set `injectRoute: false`, and omit `menu` and `layout`. The component reads `api.modules.point`. Files, payload fields, and commands are chapter 14. Host source does not change.
+
+`play` / `stop` already bound on the word card and the daily-reading article stay extension-point commands in the host. A new plugin that needs speech uses `api.speech` from §15.2. Do not add commands on a point such as `english.collect`.
+
+### 15.5 Host files, only when you must
+
+| You need | Change | Leave alone |
+| --- | --- | --- |
+| Another English-learning page, its sidebar card, or speech on that page | The remote, plus registry `layout`, `areaMenu`, and `ui:speech` | `router/routes.ts`, `EnglishSidebar.tsx`, `points/catalog.ts`, `points/command.ts` |
+| A new layout id, for example a full page inside the ebook shell | Add one line to `LAYOUTS` in `apps/frontend/src/federation/runtime/layoutRoutes.ts`. The value is that layout route's `path`, and that route is already a child of the main layout | Do not infer the layout from a path prefix. `/english-learning/notes/popout` sits under the English-learning URL and outside the English-learning layout, so the notes popout stays form C |
+| A product-area sidebar that is not English learning | That area's page calls `useAreaPlugins(area)` and draws its own cards. Set `areaMenu.area` to the same area | `packages/federation-kit/src/enabled/areaMenu.ts` stays as it is. The `plugin:` order store belongs to the English-learning sidebar and does not appear in other areas |
+| A new slot, or a point the page does not have | Add the point or slot in `apps/frontend/src/federation/points/catalog.ts` and render `HostPoint` on the page. An action slot sets `opens`, and the page also renders the drawer slot's `HostPoint`. Fields come from `usePointContext` and `<HostPoint payload>`. Commands with no page closure go in `points/command.ts`. Commands that close over the page bind in that page's effect | Do not add a directory under `federation/modules/`, and do not add `modules:<plugin id>` |
+| A dedicated API and a separate window, as learning notes has | A static route, `PluginHostPage` on that page, and the matching `modules:*` | Do not copy this for a new English-learning page |
+| A host-owned English-learning sidebar card, not a plugin | Add the same key to `apps/frontend/src/views/englishLearning/sidebar/cardKeys.ts` and `apps/backend/src/services/english-learning/english-learning-sidebar-card.constants.ts`, and register the node in the sidebar `cardNodes` | Do not put `plugin:` keys in those two lists. The server appends missing host keys only. The order DTO is an array of strings |
+
+An unknown layout, a child path that does not match, and a `to` outside the plugin route are skipped quietly. If the plugin center shows it enabled and the page does not, check those three, then refetch the registry.
+
+### 15.6 Where the registry lives
+
+The file is `apps/backend/uploads/remotes/plugins-registry.json`. Saving from the plugin center writes the same file. The host force-fetches it on startup. After a local edit, refetch in the plugin center and enable the row.
+
+Permissions live in the registry and are merged by an admin. The plugin binary cannot grant itself `ui:speech` or `modules:point`.
+
+The sidebar-order API keeps well-formed `plugin:<id>` keys and still appends missing host keys. It does not read the registry, so it does not invent plugin keys that were never saved. The English-learning sidebar appends those in memory until the user drags once.
+
+### 15.7 Acceptance
+
+- The new registry `id` does not appear in host source. Once enabled, the English-learning sidebar shows the card, the opened URL is `/english-learning/<child>`, and the page stays inside the English-learning layout.
+- `layout` set to `ebook` logs one unknown-layout warning and shows nothing in the sidebar or the router.
+- Delist: the card disappears. The original URL shows the delisted message, not a 404.
+- An `actions[].to` of `/chat` is not rendered.
+- Without `ui:speech`, `api.speech` is `undefined`. With it, an utterance caches under `plugin_speech`, and an article reports each sentence as text.
+- Drag the plugin card between host cards and refresh: the position remains. Disable and enable a plugin that was never dragged: it returns at the end.
+- Word-card playback, top-level `injectRoute` plugins, and the learning-notes window keep their existing behavior.

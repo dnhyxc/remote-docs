@@ -98,6 +98,7 @@
 | 单词详解 / 详解列表 / 手动导入三个远程插件怎么注册与预览            | [plugins/单词详解插件接入.md](./plugins/单词详解插件接入.md)（exposes / routes / 导航 / 首页卡 / i18n / plugin-info） |
 | 下拉菜单内容不能滚动 / 滚轮滚动穿透到页面                           | [ui/下拉菜单滚动区.md](./ui/下拉菜单滚动区.md)（DropdownMenuContent 默认 ScrollArea + onWheel 阻断） |
 | 主项目接入插件方式（自动路由 / 手动挂载 / iframe 隔离）             | [plugins/宿主插件集成指南.md](./plugins/宿主插件集成指南.md)                                                                            |
+| 英语学习整页插件不改宿主（layout / areaMenu / ui:speech / 下架留地址） | [plugins/布局整页插件.md](./plugins/布局整页插件.md)（语句收集已迁到注册表与 Remote） |
 | 插件图标 SVG URL 动态加载与内联（侧栏 / Host Surface）              | [plugins/插件宿主图标.md](./plugins/插件宿主图标.md)                                                                                                    |
 | 插件上架/下架（setEnabled / 持久化 / Switch / Registry 编辑页）     | [plugins/插件书架切换.md](./plugins/插件书架切换.md)                                                                                                |
 | 插件开关偏好换号不同步 / Web 与桌面不一致 / 默认全关 / 偏好写回 catalog 污染全局 | [plugins/插件启用偏好持久化.md](./plugins/插件启用偏好持久化.md)                                                                       |
@@ -130,6 +131,7 @@
 | 资源库词条刷新 / 重开应用后回到首屏（续读丢失）                      | [english/资源库词条续读.md](./english/资源库词条续读.md)（跨会话持久化 + 双向分页 + keepalive flush）· [english/文库单词列表缓存.md](./english/文库单词列表缓存.md)（会话内缓存，姊妹稿） |
 | 想关闭 / 一键清除某个侧栏模块的续读（收藏/错题/记词记录/单词库/语句库） | [english/续读模块开关.md](./english/续读模块开关.md)（服务端持久化模块开关 + 侧栏齿轮菜单 + 列表 Hook 订阅 revision 自动重载） |
 | 英语侧栏卡片想换顺序 / 拖拽跑出边界 / 刷新或换号后顺序异常 | [english/侧栏卡片拖拽排序.md](./english/侧栏卡片拖拽排序.md)（双列交换与碰撞检测 + 滚动/瀑布流约束 + 按账号持久化与失败回滚） |
+| 英语收集怎么用 / 侧栏没有收集卡 / 保存后逐句中文串位 | [english/英语收集.md](./english/英语收集.md)（宿主侧栏双卡 + 壳页 + 服务端重切对齐与单句折叠 + 语句写拒绝 + collect 点 TTS）· [english/英语收集插件.md](./english/英语收集插件.md)（插件编辑/列表状态机 + 全量组件与接口源码 + 播放控制 + 注册） |
 | 英语学习「学习笔记」空白或 CORS                                     | [english/学习笔记远程.md](./english/学习笔记远程.md)                                                                                    |
 | 学习笔记富文本编辑器（Tiptap 升级 / HTML 存储）                     | [english/学习笔记富文本编辑.md](./english/学习笔记富文本编辑.md)                                                                          |
 | 学习笔记未保存橙点 / 保存图标脏标记                                 | [english/学习笔记脏保存.md](./english/学习笔记脏保存.md)                                                                            |
@@ -320,6 +322,7 @@
 | 英语 Agent 选中文本右键朗读 / 复制 / 选区菜单复用 | [english/选中文本朗读菜单.md](./english/选中文本朗读菜单.md)（`useSelectionContextMenu` + `PositionedQuickMenu` + 按段云端 TTS + 悬浮条） |
 | 英语学习 Agent 流式输出输入框卡顿 / 视觉抖动 | [english/英语Agent流式性能隔离.md](./english/英语Agent流式性能隔离.md) |
 | 英语学习 Agent 打字时消息列/左侧栏跟着刷新（输入卡顿） | [english/英语Agent输入草稿隔离.md](./english/英语Agent输入草稿隔离.md)（isolateDraft 草稿本地持有 + Composer 内收）· [english/英语Agent消息列稳定渲染.md](./english/英语Agent消息列稳定渲染.md)（chatIds 订阅 + 稳定引用） |
+| 插件输入框光标被滚动区遮住 / 想复用字数与操作底栏 / 留言输入框迁移 | [ui/通用Composer.md](./ui/通用Composer.md)（受控输入契约 + 双 ref + caretLine/placeCaret + WeakMap ticket + 双 rAF + 知识留言迁移前后对比） |
 | 单词包 / 经典句数量留空默认生成多少 | [english/英语学习计数可选.md](./english/英语学习计数可选.md)（留空默认 100：ENGLISH_PACK_GENERATION_DEFAULT / PACK_COUNT_DEFAULT） |
 | 英语 Agent / 词包生成反复联网后「生成失败」/ GRAPH_RECURSION_LIMIT | [english/英语Agent联网次数封顶.md](./english/英语Agent联网次数封顶.md)（联网硬顶 3 + 中间件 + recursionLimit） |
 | Agent 回答侧栏数据靠猜 / 想让它直接列词库、收藏、日推 | [english/英语Agent侧栏融合.md](./english/英语Agent侧栏融合.md)（同一 Service 两扇门 + 信封剥 userId + 确认条直提交 + 整类一次提案 + domainMutation 刷新左侧）。工具摘录见 [english/英语Agent领域工具.md](./english/英语Agent领域工具.md) |
