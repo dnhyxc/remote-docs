@@ -1,6 +1,6 @@
 阅读对象：为本平台开发 React / Vue Module Federation 子应用（插件），以及 untrusted iframe 隔离子应用的前端开发者。
 
-目标：从零搭好工程、正确导出 expose、配置 Registry，并在 Host 内获得与独立预览一致的样式（含 Tooltip / Dialog / Teleport）；多页插件须 expose 路由壳并正确挂载 activate；先按第 15 章选定形态，再决定要不要改主项目。不进侧栏、嵌在英语学习已有页面里的插件见第 14 章。英语学习壳里的整页只改注册表。第三方不可信场景走 iframe + postMessage，并正确接入主题/强调色外观快照。
+目标：从零搭好工程、正确导出 expose、配置 Registry，并在 Host 内获得与独立预览一致的样式（含 Tooltip / Dialog / Teleport）；多页插件须 expose 路由壳并正确挂载 activate；先按第 15 章选定形态，再决定要不要改主项目。不进侧栏、嵌在英语学习已有页面里的插件见第 14 章。英语学习壳里的整页只改注册表。官方独立窗（打开、关窗保存、跨窗同步）见第 16 章。第三方不可信场景走 iframe + postMessage，并正确接入主题/强调色外观快照。
 
 参考实现（仓外 micro-apps）：
 - React 多页：remote-react-shadcn（端口 9010，内存 NavigationProvider）
@@ -9,7 +9,7 @@
 - 契约文档：packages/federation-kit/docs/plugin-guide（尤其 自动路由接入、Vue插件开发、iframe隔离接入）
 - Host 适配层：apps/frontend/src/federation（再导出 @dnhyxc-ai/federation-kit；外观能力见 capabilities/iframeAppearance.ts）
 
-更新日期：2026-12-08
+更新日期：2026-12-09
 
 ## 目录
 
@@ -112,11 +112,21 @@
 - [15. 增加一种插件要改哪些文件](#15-增加一种插件要改哪些文件)
   - [15.1 先选形态](#151-先选形态)
   - [15.2 英语学习布局里的整页](#152-英语学习布局里的整页)
+  - [15.2.1 同一条再加独立窗](#1521-同一条再加独立窗)
   - [15.3 顶层菜单](#153-顶层菜单)
   - [15.4 挂到已有扩展点](#154-挂到已有扩展点)
   - [15.5 必须改主项目时改哪些文件](#155-必须改主项目时改哪些文件)
   - [15.6 注册表写在哪](#156-注册表写在哪)
   - [15.7 验收](#157-验收)
+- [16. 接入一个带独立窗的插件](#16-接入一个带独立窗的插件)
+  - [16.1 插件写什么，宿主写什么](#161-插件写什么宿主写什么)
+  - [16.2 注册表](#162-注册表)
+  - [16.3 类型](#163-类型)
+  - [16.4 页面：打开、接手、保存、同步](#164-页面打开接手保存同步)
+  - [16.5 expose](#165-expose)
+  - [16.6 主页面挂在哪](#166-主页面挂在哪)
+  - [16.7 字段约束](#167-字段约束)
+  - [16.8 验收](#168-验收)
 
 ## 1. 架构与加载模型
 
@@ -464,6 +474,33 @@ export type HostBridgeProps = {
       /** 插件中心图标地址 → 已上色的整段 svg。需 ui:toast */
       readIconSvg?: (url: string) => Promise<string | null>;
     };
+    /** 朗读。需 ui:speech。见第 15.2 节 */
+    speech?: {
+      speak: (input: {
+        text: string;
+        mode?: 'utterance' | 'article';
+        onSentence?: (sentence: string) => void;
+        onAwaiting?: (waiting: boolean) => void;
+        isActive?: () => boolean;
+      }) => Promise<void>;
+      stop: () => void;
+      pause: () => void;
+      resume: () => boolean;
+    };
+    /** 官方独立窗。需 ui:window，且注册表 popout 合法。见第 16 章 */
+    window?: {
+      isPopout: () => boolean;
+      getWindowId: () => string;
+      open: (options?: { handoff?: string }) => Promise<void>;
+      consumeHandoff: () => string | null;
+      registerBeforeClose: (fn: () => void | Promise<void>) => () => void;
+      sync: {
+        publish: (msg: { type: string } & Record<string, unknown>) => void;
+        subscribe: (
+          handler: (msg: { type: string; windowId?: string } & Record<string, unknown>) => void,
+        ) => () => void;
+      };
+    };
     modules?: Readonly<Record<string, (...args: unknown[]) => unknown>>;
   };
   plugin: { id: string; version: string; routePath: string };
@@ -717,7 +754,7 @@ export default function App({ api, plugin }: HostBridgeProps) {
 
 1. permissions 加上 ui:toast。否则没有 api.ui。
 2. 读 localStorage。键是 `dnhyxc.plugin.registry.${import.meta.env.PROD ? 'prod' : 'dev'}.v1`。
-3. 找到目标插件，取 `(menu?.icon ?? host?.icon)?.trim()`。
+3. 找到目标插件，取 `(menu?.icon ?? host?.icon ?? areaMenu?.icon)?.trim()`。布局整页的图标在 `areaMenu.icon`。
 4. `const markup = await api.ui.readIconSvg(url)`。markup 是整段 `<svg>…</svg>`，失败是 null。
 5. 放进 dangerouslySetInnerHTML。外层 `inline-flex size-4 text-current`，颜色跟按钮文字。
 6. 没有地址、没有 read、返回 null、或抛错：画 Puzzle。请求中留一个 size-4 空位。
@@ -732,6 +769,7 @@ type RegistryPlugin = {
   id: string;
   menu?: { icon?: string };
   host?: { icon?: string };
+  areaMenu?: { icon?: string };
 };
 
 function registryIcon(id: string): string | undefined {
@@ -741,7 +779,11 @@ function registryIcon(id: string): string | undefined {
     if (!raw) return;
     const plugins = (JSON.parse(raw) as { plugins?: RegistryPlugin[] }).plugins;
     const plugin = plugins?.find((item) => item.id === id);
-    return (plugin?.menu?.icon ?? plugin?.host?.icon)?.trim() || undefined;
+    return (
+      plugin?.menu?.icon ??
+      plugin?.host?.icon ??
+      plugin?.areaMenu?.icon
+    )?.trim() || undefined;
   } catch {
     return;
   }
@@ -875,6 +917,33 @@ export type HostBridgeProps = {
       }) => Promise<{ path: string; name: string; src: string }[] | null>;
       /** 插件中心图标地址 → 已上色的整段 svg。需 ui:toast */
       readIconSvg?: (url: string) => Promise<string | null>;
+    };
+    /** 朗读。需 ui:speech。见第 15.2 节 */
+    speech?: {
+      speak: (input: {
+        text: string;
+        mode?: 'utterance' | 'article';
+        onSentence?: (sentence: string) => void;
+        onAwaiting?: (waiting: boolean) => void;
+        isActive?: () => boolean;
+      }) => Promise<void>;
+      stop: () => void;
+      pause: () => void;
+      resume: () => boolean;
+    };
+    /** 官方独立窗。需 ui:window，且注册表 popout 合法。见第 16 章 */
+    window?: {
+      isPopout: () => boolean;
+      getWindowId: () => string;
+      open: (options?: { handoff?: string }) => Promise<void>;
+      consumeHandoff: () => string | null;
+      registerBeforeClose: (fn: () => void | Promise<void>) => () => void;
+      sync: {
+        publish: (msg: { type: string } & Record<string, unknown>) => void;
+        subscribe: (
+          handler: (msg: { type: string; windowId?: string } & Record<string, unknown>) => void,
+        ) => () => void;
+      };
     };
     modules?: Readonly<Record<string, (...args: unknown[]) => unknown>>;
   };
@@ -1170,8 +1239,8 @@ export function useHostLocale(api?: {
 - nav:subtree — api.navigate
 - http:plugin-api — api.http.*
 - ui:speech — `api.speech`。朗读，不占扩展点。见第 15.2 节
+- ui:window — `api.window`。官方独立窗、关窗前保存、跨窗同步。只在 `trust: "first-party"` 且 `popout` 合法时挂上。见第 16 章
 - modules:point — 挂到已登记扩展点，得到 `api.modules.point`。接法见第 14 章
-- modules:learningNotes — 学习笔记。不走扩展点
 - modules:chat — 打开某个会话。不走扩展点
 原则：最小权限；用前判空。没写进 permissions 的能力在 bridge 上是 undefined。
 
@@ -1245,7 +1314,8 @@ framework: "vue" 为上架硬性要求。remoteName 对齐 vite federation.name�
 - entry — …/mf-manifest.json
 - routePath / injectRoute / menu / permissions / preload / trust / iframeUrl
 - host — 嵌进业务页。`surface` 和 `slot` 必须是第 14.2 节表里已有的名字，`icon` 用 SVG URL，`order` 排序。从建文件到启用的步骤见第 14 章
-- layout / areaMenu — 挂进已有产品布局并在该区侧栏出卡片。当前 layout 只有 `english-learning`。步骤见第 15 章。和 `host` 不要同时写：一个插件只占一个挂载面
+- layout / areaMenu — 挂进已有产品布局并在该区侧栏出卡片。当前 layout 只有 `english-learning`。`areaMenu.order` 越小越靠前，不写按 100。步骤见第 15 章。和 `host` 不要同时写：一个插件只占一个挂载面。`areaMenu.actions[]` 可写 `"popout": true` 且不写 `to`，用来打开第 16 章的独立窗
+- popout — 官方独立窗的 path、label、标题和宽高。须同时声明 `ui:window`，`trust` 为 `first-party`。见第 16 章
 发版：部署新产物即可；Host 用 manifest 指纹 bust，不必为刷缓存改 registry updatedAt。
 
 ### 9.5 untrusted（iframe）示例
@@ -1988,7 +2058,7 @@ first-party 下应由 Host @scope。仍污染则查是否绕过 head 注入、�
 
 工程、样式隔离、联邦共享依赖沿用第 1–8 章。单词解析、解析列表、导入已经在子项目 `dnhyxc-ai-plugins` 里，和它们打在同一个 Remote 时，`entry` 继续指向同一份 `mf-manifest.json`。
 
-学习笔记、打开某个聊天会话仍走 `modules:learningNotes`、`modules:chat`，不走本章。阅读页 `ebook.read` 走本章：上下文是 `bookId`、`bookTitle`，命令是 `navigateToCfi`、`openThought`、`closeIdeasList`。阅读页的按钮和抽屉由阅读页自己画。
+学习笔记的独立窗走第 16 章的 `ui:window`。打开某个聊天会话仍走 `modules:chat`。二者都不走本章。阅读页 `ebook.read` 走本章：上下文是 `bookId`、`bookTitle`，命令是 `navigateToCfi`、`openThought`、`closeIdeasList`。阅读页的按钮和抽屉由阅读页自己画。
 
 ### 14.1 先选挂法
 
@@ -2444,9 +2514,9 @@ HTTP：
 | --- | --- | --- | --- |
 | A. 已有扩展点 | 单词卡、词库、错题、收藏、复习、每日阅读、阅读页上已经有的槽 | `injectRoute: false`，`host.surface`，`host.slot`，权限含 `modules:point` | 不改。写法、字段、命令见第 14 章 |
 | B. 新扩展点 | 某个页面上还没有可挂的槽 | 与 A 相同 | 要改。见 15.5 |
-| C. 业务页专用整页 | 学习笔记，以及它的独立窗口 | `injectRoute: false`，权限含该页专属模块，例如 `modules:learningNotes` | 要改 `router/routes.ts`，业务页放 `PluginHostPage`。新的英语学习整页不要走这条 |
+| C. 业务页专用整页 | 页面不在已登记的布局里，又要嵌进某个已有业务页 | `injectRoute: false`，不写 `host`，不写 `layout` | 要改 `router/routes.ts`，业务页放 `PluginHostPage`。英语学习里的整页，包括还要独立窗的，走形态 E |
 | D. 顶层菜单 | 主站左侧菜单里的一项，页面不在英语学习壳里 | `injectRoute: true`（缺省就是 true），并写 `menu` | 不改 |
-| E. 英语学习布局整页 | 英语学习侧栏一张卡片，点进去仍包在英语学习布局里。语句收集是这种 | `layout: "english-learning"`，`injectRoute: false`，`areaMenu` | 不改 |
+| E. 英语学习布局整页 | 英语学习侧栏一张卡片，点进去仍包在英语学习布局里。语句收集是这种。学习笔记是同一种，再加一扇独立窗 | `layout: "english-learning"`，`injectRoute: false`，`areaMenu`。要独立窗再加 `popout` 和 `ui:window`，见 15.2.1 | 不改 |
 
 `injectRoute` 和 `layout` 都写成 true 时，Host 启动结束后仍按 layout 挂，顶层那条不会留下。
 
@@ -2463,7 +2533,7 @@ HTTP：
   "remoteName": "remotePlugins-englishCollect",
   "expose": "./EnglishCollect",
   "title": {
-    "zh-CN": "语句和短文收集",
+    "zh-CN": "英文收集",
     "en-US": "Collect sentences and passages"
   },
   "description": {
@@ -2478,6 +2548,7 @@ HTTP：
   "layout": "english-learning",
   "areaMenu": {
     "area": "english-learning",
+    "order": 20,
     "description": {
       "zh-CN": "短语、一句或一篇都行",
       "en-US": "A phrase, sentence, or passage"
@@ -2511,8 +2582,9 @@ HTTP：
 - 宿主把这段相对路径挂进英语学习布局的子路由。不要在 `apps/frontend/src/router/routes.ts` 再写一条同路径。
 - `areaMenu.area` 写 `english-learning`。`actions[].to` 只能是本插件的 `routePath`，或以它加 `?`、`#`、`/` 开头。写成 `/chat` 的按钮不显示，也不会跳走。
 - `actions` 缺省或空数组时，卡片用 `title` 链到 `routePath`。
-- 图标用 `areaMenu.icon`，没有再用 `host.icon`，值是 SVG 的 URL。都没有就画一枚拼图。这类卡片共用宿主固定的青色渐变，注册表里不能写颜色 class。
-- 卡片在侧栏里的键是 `plugin:<id>`。`id` 只能是 1 到 64 位的字母、数字、下划线、连字符。拖过之后位置才写入该用户的侧栏顺序；新启用、还没拖过的排在末尾。下架再启用，也会回到末尾。
+- `areaMenu.order` 是排序。数字越小越靠前，不写按 100。插件中心按 `menu.order`、`host.order`、`areaMenu.order` 的顺序取第一个数字。顶层菜单写 `menu.order`，扩展点写 `host.order`，布局整页写 `areaMenu.order`。不要为了排序去补 `menu` 或 `host`。
+- 图标用 `areaMenu.icon`，没有再用 `host.icon`，值是 SVG 的 URL。插件中心上传图标时，已有的 `menu`、`host`、`areaMenu` 都会写入 `icon`，不会为了图标新建 `menu` 或 `host`。都没有就画一枚拼图。这类卡片共用宿主固定的青色渐变，注册表里不能写颜色 class。
+- 卡片在侧栏里的键是 `plugin:<id>`。`id` 只能是 1 到 64 位的字母、数字、下划线、连字符。还没拖过时，同一区的卡片按 `areaMenu.order` 排。拖过之后位置写入该用户的侧栏顺序，这时改 `order` 不会挪动已经保存的位置。下架再启用，也会回到末尾。
 - 下架之后路由还在。打开原来的地址，页内是已下架文案，不是 404。
 
 需要朗读时，权限加上 `ui:speech`，组件里用 `api.speech`。没写这项权限时 `api.speech` 是 `undefined`，自己用 `speechSynthesis` 兜底即可。
@@ -2543,6 +2615,66 @@ api.speech?.stop();
 - `stop` 会停掉宿主当前正在播放的声音，包括别的页面正在播的。
 
 `onSentence` 是函数，过不了 iframe 的 postMessage。`trust: "untrusted"` 的插件不要依赖这组回调。
+
+### 15.2.1 同一条再加独立窗
+
+学习笔记已经从主项目静态路由改成这一条。和语句收集相比，注册表多了 `popout` 和权限 `ui:window`，`areaMenu.actions` 里有一条 `"popout": true` 且不写 `to`。主项目不改 `routes.ts`，也不改 `EnglishSidebar.tsx`。
+
+布局页和独立窗用两把注入键，写在同一条上也不会互相覆盖：主页面用插件 id，挂进英语学习布局；独立窗用 `popout:<id>`，挂在布局外面。`popout.path` 必须和 `routePath` 不同。`/english-learning/notes/popout` 虽然写在英语学习路径下，但它是壳外路由，不进英语学习侧栏。
+
+```json
+{
+  "id": "learningNotes",
+  "remoteName": "remotePlugins-learningNotes",
+  "expose": "./LearningNotes",
+  "title": { "zh-CN": "学习笔记", "en-US": "Learning notes" },
+  "routePath": "/english-learning/notes",
+  "entry": "http://127.0.0.1:9008/mf-manifest.json",
+  "version": "1.0.0",
+  "hostApiRange": "^1.0.0",
+  "injectRoute": false,
+  "layout": "english-learning",
+  "areaMenu": {
+    "area": "english-learning",
+    "order": 10,
+    "description": {
+      "zh-CN": "用插件记录学习收获",
+      "en-US": "Capture learning notes via MF plugin demo"
+    },
+    "actionHint": {
+      "zh-CN": "在当前页面打开笔记，或独立窗口",
+      "en-US": "Open notes on this page, or in a separate window"
+    },
+    "actions": [
+      {
+        "label": { "zh-CN": "打开学习笔记", "en-US": "Open study notes" },
+        "to": "/english-learning/notes"
+      },
+      {
+        "label": { "zh-CN": "独立窗口打开", "en-US": "Open in window" },
+        "popout": true
+      }
+    ]
+  },
+  "popout": {
+    "path": "/english-learning/notes/popout",
+    "label": "learning-notes-popout",
+    "title": "学习笔记",
+    "width": 942,
+    "height": 664,
+    "minWidth": 720,
+    "minHeight": 510
+  },
+  "permissions": ["ui:toast", "nav:subtree", "http:plugin-api", "ui:window"],
+  "preload": "route",
+  "enabled": true,
+  "trust": "first-party"
+}
+```
+
+侧栏卡片键是 `plugin:learningNotes`，渐变和语句收集一样，是插件卡共用的那一套。以前保存过的顺序键 `notes` 不再识别，卡片会先出现在末尾，拖一次之后才记住位置。
+
+组件里打开窗口、关窗保存、跨窗同步的写法见第 16 章。`trust` 必须是 `first-party`。改完注册表后在插件中心重新拉取；本地缓存还是旧条目时，主页面地址会 404。
 
 ### 15.3 顶层菜单
 
@@ -2579,10 +2711,10 @@ Host 启动时把这条路由加到主布局下，地址就是 `routePath`。它
 | 你要的东西 | 改这些 | 不要改这些 |
 | --- | --- | --- |
 | 又一个英语学习整页、侧栏卡片，或给这种页面加朗读 | Remote，以及注册表的 `layout`、`areaMenu`、`ui:speech` | `router/routes.ts`、`EnglishSidebar.tsx`、`points/catalog.ts`、`points/command.ts` |
-| 一个新的布局 id，例如电子书壳里的整页 | `apps/frontend/src/federation/runtime/layoutRoutes.ts` 的 `LAYOUTS` 加一行。值是该布局路由的 `path`，并且这条路由已经是主布局的子路由 | 不要用路径前缀猜测。`/english-learning/notes/popout` 在英语学习路径下，但它不在英语学习布局里，所以学习笔记弹窗仍是形态 C |
+| 一个新的布局 id，例如电子书壳里的整页 | `apps/frontend/src/federation/runtime/layoutRoutes.ts` 的 `LAYOUTS` 加一行。值是该布局路由的 `path`，并且这条路由已经是主布局的子路由 | 不要用路径前缀猜测。`/english-learning/notes/popout` 在英语学习路径下，但是壳外路由，由 `popout` 注入，不是形态 C |
 | 英语学习以外的产品区侧栏 | 那个区域的页面调用 `useAreaPlugins(area)`，自己画卡片。注册表 `areaMenu.area` 写成同一个 area | `packages/federation-kit/src/enabled/areaMenu.ts` 不用改。英语学习的 `plugin:` 顺序只存在英语学习侧栏，不会自动出现在别的区域 |
 | 新的槽，或页面上还没有的点 | `apps/frontend/src/federation/points/catalog.ts` 增加点或槽，目标页面放 `HostPoint`。动作槽要写 `opens`，页面再放对应抽屉槽的 `HostPoint`。字段来自 `usePointContext` 和 `<HostPoint payload>`。无页面闭包的命令写在 `points/command.ts`，有闭包的在该页 effect 里绑定 | 不要在 `federation/modules/` 下为这个插件新建目录，不要加 `modules:<插件 id>` |
-| 学习笔记这种专属能力和独立窗口 | 静态路由、业务页 `PluginHostPage`、对应 `modules:*` | 新的英语学习整页不要复制这条 |
+| 学习笔记这种英语学习整页，再加上独立窗 | Remote，以及注册表的 `layout`、`areaMenu`、`popout`、`ui:window`。插件只调 `api.window`，见第 16 章 | `router/routes.ts`、`EnglishSidebar.tsx`。不要新建 `federation/modules/<插件 id>`，不要加 `modules:<插件 id>` |
 | 英语学习侧栏里一张宿主自己的卡片（不是插件） | 前端 `apps/frontend/src/views/englishLearning/sidebar/cardKeys.ts` 和后端 `apps/backend/src/services/english-learning/english-learning-sidebar-card.constants.ts` 各加同一个键，侧栏 `cardNodes` 登记节点 | 不要把 `plugin:` 键写进这两张表。后端只补缺失的宿主键，不补插件键。保存顺序的 DTO 只要求字符串数组 |
 
 未知 layout、对不上的子路径、越界的 `to`，都是静默跳过。插件中心启用了但页面没有，先对这三条，再看是不是没重新拉取注册表。
@@ -2603,4 +2735,237 @@ Host 启动时把这条路由加到主布局下，地址就是 `routePath`。它
 - `actions[].to` 写成 `/chat`：这个按钮不出现。
 - 权限没有 `ui:speech`：`api.speech` 是 `undefined`。有这项时，单句朗读的缓存夹是 `plugin_speech`，短文能按句收到文本。
 - 把插件卡片拖到宿主卡片之间，刷新后位置还在。关掉再启用一个从未拖过的插件，它出现在末尾。
-- 词卡播放、顶层 `injectRoute` 插件、学习笔记独立窗口仍按原来的方式工作。
+- 词卡播放、顶层 `injectRoute` 插件仍按原来的方式工作。学习笔记独立窗按第 16 章验收：主页面能打开窗口，关窗前保存会跑，另一扇窗能收到 `type`。
+
+## 16. 接入一个带独立窗的插件
+
+这一章讲官方插件怎么同时拥有「壳里的主页面」和「一扇独立窗口」。学习笔记已经按这个接法上线。新插件照抄下面的注册表和组件，把 `studyBoard` 换成自己的 id，把草稿字段换成自己的业务。
+
+宿主负责开窗、窗口壳、关窗时等待保存、以及把消息送到另一扇窗。插件负责按钮、要保存的内容，以及消息的 `type`。不要再为这个能力新建 `modules/<插件 id>`，也不要声明 `modules:learningNotes`。那一项已经不再装配，写了也拿不到对象。
+
+### 16.1 插件写什么，宿主写什么
+
+插件交付三样：
+
+1. 一个默认导出的页面组件，主页面和独立窗共用这一份 expose。
+2. 注册表一条：`trust` 为 `first-party`，`permissions` 含 `ui:window`，并写 `popout`。`popout.path` 和 `routePath` 必须是两个不同的站内路径。
+3. 组件里只用 `api.window`。没有这个对象就不要渲染「独立打开」。
+
+宿主已经做完、插件不要再写的部分：
+
+- 按 `popout.path` 注入一条壳外路由，挂同一个 `pluginId`。窗口里没有英语学习侧栏。
+- 桌面端点关闭时，先跑完 `registerBeforeClose`，再关窗。浏览器里关掉子窗口不会跑这个回调。
+- 跨窗通道名固定是 `dnhyxc-<插件 id>-sync-v1`。插件不用自己建 `BroadcastChannel`。
+- `publish` 时宿主会写上 `windowId`。插件发出去的 `windowId` 会被盖掉。
+
+`api.window` 在下面任一条件不成立时是 `undefined`：`trust` 不是 `first-party`，权限里没有 `ui:window`，`popout` 缺字段或路径、标签不合法。`partner`、`untrusted`、iframe 写了这项权限也拿不到。
+
+### 16.2 注册表
+
+学习笔记现在的条目就是这个形状。下面换成一份可照抄的「学习看板」：
+
+```json
+{
+  "id": "studyBoard",
+  "remoteName": "remotePlugins-studyBoard",
+  "expose": "./StudyBoard",
+  "title": { "zh-CN": "学习看板", "en-US": "Study board" },
+  "description": {
+    "zh-CN": "在主页面和独立窗里编辑同一份草稿。",
+    "en-US": "Edit one draft in the page and in its own window."
+  },
+  "routePath": "/english-learning/study-board",
+  "entry": "http://127.0.0.1:9008/mf-manifest.json",
+  "version": "1.0.0",
+  "hostApiRange": "^1.0.0",
+  "injectRoute": false,
+  "layout": "english-learning",
+  "areaMenu": {
+    "area": "english-learning",
+    "order": 30,
+    "actions": [
+      {
+        "label": { "zh-CN": "打开", "en-US": "Open" },
+        "to": "/english-learning/study-board"
+      },
+      {
+        "label": { "zh-CN": "独立打开", "en-US": "Open window" },
+        "popout": true
+      }
+    ]
+  },
+  "popout": {
+    "path": "/english-learning/study-board/popout",
+    "label": "study-board-popout",
+    "title": "学习看板",
+    "width": 942,
+    "height": 664,
+    "minWidth": 720,
+    "minHeight": 510
+  },
+  "permissions": ["ui:toast", "nav:subtree", "http:plugin-api", "ui:window"],
+  "preload": "route",
+  "enabled": true,
+  "trust": "first-party"
+}
+```
+
+已上线的学习笔记用的是同一组字段：`layout` 为 `english-learning`，`routePath` 为 `/english-learning/notes`，`popout.path` 为 `/english-learning/notes/popout`，`popout.label` 为 `learning-notes-popout`，权限含 `ui:window`。侧栏卡片来自 `areaMenu`，键是 `plugin:learningNotes`。没有 `host`，没有 `modules:learningNotes`，主项目也不再写 `/english-learning/notes` 这条静态路由。
+
+侧栏如果走形态 E 的 `areaMenu`，某个按钮可以只写打开窗口：
+
+```json
+"actions": [
+  {
+    "label": { "zh-CN": "独立打开", "en-US": "Open window" },
+    "popout": true
+  }
+]
+```
+
+`"popout": true` 时不要再写 `to`。这条可以和 `layout` 写在同一条上。布局路由用插件 id 注入，独立窗用 `popout:<id>` 注入，两条互不覆盖。学习笔记的侧栏「独立打开」就是这种 `areaMenu` 按钮；插件页面里的按钮仍然调用下面的 `win.open()`。
+
+### 16.3 类型
+
+第 5.1 节的 `HostBridgeProps` 已经包含 `api.window`。业务消息的字段由插件自己定，宿主只要求有字符串 `type`。学习笔记使用的 `type` 是 `selection`、`draft`、`saved`、`deleted`、`list-changed`、`request-state`、`state-snapshot`。新插件换自己的名字，不必沿用这一套。
+
+```typescript
+type BoardMsg = {
+  type: string;
+  windowId?: string;
+  text?: string;
+};
+```
+
+### 16.4 页面：打开、接手、保存、同步
+
+`src/views/study-board/index.tsx`。关窗回调要读 ref 里的最新正文。把 `text` 放进 effect 依赖会在每次按键时反复注册回调。
+
+```tsx
+import { useEffect, useRef, useState } from 'react';
+import type { HostBridgeProps } from '@/types/host';
+
+type BoardMsg = {
+  type: string;
+  windowId?: string;
+  text?: string;
+};
+
+export default function StudyBoard({ api }: HostBridgeProps) {
+  const win = api.window;
+  const [text, setText] = useState('');
+  const textRef = useRef(text);
+  textRef.current = text;
+
+  useEffect(() => {
+    if (!win) return;
+    const localId = win.getWindowId();
+    const offSync = win.sync.subscribe((msg: BoardMsg) => {
+      if (msg.windowId === localId) return;
+      if (msg.type === 'draft' && typeof msg.text === 'string') setText(msg.text);
+      if (msg.type === 'saved' && typeof msg.text === 'string') setText(msg.text);
+    });
+    const handoff = win.consumeHandoff();
+    if (handoff) setText(handoff);
+    const offClose = win.isPopout()
+      ? win.registerBeforeClose(async () => {
+          const latest = textRef.current;
+          await api.http?.put('/plugin-api/study-board', { text: latest });
+          win.sync.publish({ type: 'saved', text: latest });
+        })
+      : undefined;
+    return () => {
+      offSync();
+      offClose?.();
+    };
+  }, [api.http, win]);
+
+  if (!win) return <p>当前插件没有独立窗。检查 trust、ui:window 和 popout。</p>;
+
+  return (
+    <section>
+      {win.isPopout() ? null : (
+        <button type="button" onClick={() => void win.open({ handoff: textRef.current })}>
+          独立打开
+        </button>
+      )}
+      <textarea
+        value={text}
+        onChange={(event) => {
+          const next = event.target.value;
+          setText(next);
+          win.sync.publish({ type: 'draft', text: next });
+        }}
+      />
+    </section>
+  );
+}
+```
+
+各方法做什么：
+
+- `isPopout()`：当前地址等于 `popout.path` 时为 true。独立窗里不要再画「独立打开」。
+- `open({ handoff })`：按注册表的 label、标题和宽高打开或聚焦。`handoff` 会变成子窗口地址上的 `?handoff=`。不传就只打开窗口。
+- `consumeHandoff()`：先读查询参数 `handoff` 并把它从地址栏去掉，再读本窗口 `sessionStorage` 的 `dnhyxc_popout_handoff_<插件 id>`。读到就删除，只应在挂载时调用一次。跨窗口时 `sessionStorage` 不共享，所以 `open` 把内容放在查询参数里。
+- `getWindowId()`：本窗口 id。`subscribe` 里用它丢掉自己刚发出去的消息。
+- `sync.publish({ type, ... })`：`type` 为空就不会发出。其余字段随插件定义。宿主补上 `windowId`。
+- `registerBeforeClose(fn)`：仅在 `isPopout()` 时注册。返回值用来取消注册。`fn` 可以是 async，桌面端会等它结束。保存失败要在 `fn` 里自己处理，宿主仍会继续关窗。
+
+独立预览没有宿主时 `api.window` 为空。`src/utils/mockHost.ts` 里补一个空实现，预览页才能渲染按钮：
+
+```typescript
+window: {
+  isPopout: () => false,
+  getWindowId: () => 'preview',
+  open: async () => {},
+  consumeHandoff: () => null,
+  registerBeforeClose: () => () => {},
+  sync: {
+    publish: () => {},
+    subscribe: () => () => {},
+  },
+},
+```
+
+### 16.5 expose
+
+Host 只加载 expose，不跑 `main.tsx`。入口要引入样式，和第 7 章一样。
+
+```tsx
+// src/index.ts
+import '@/styles.css';
+import StudyBoard from './views/study-board';
+
+export default StudyBoard;
+```
+
+`vite.config.ts` 的 `exposes` 增加 `"./StudyBoard": "./src/index.ts"`。`remoteName` 与 federation `name` 一致。
+
+### 16.6 主页面挂在哪
+
+独立窗路由不用写进 `routes.ts`。主页面要出现在哪，仍按第 15 章选：
+
+- 像学习笔记一样留在英语学习布局里，并要一扇独立窗：形态 E。注册表写 `layout: "english-learning"`、`areaMenu`、`popout` 和 `ui:window`。主页面由 `syncLayoutRoutes` 注入，窗口由 `popout.path` 注入。`routes.ts` 不要再写这两条。
+- 顶层菜单里的一页：形态 D，`injectRoute: true` 并写 `menu`。`popout.path` 仍然单独写。不写 `layout` 时，独立窗一样会注入。
+
+同一个 expose 会在主页面和独立窗各挂一次。两边用 `isPopout()` 区分按钮，用 `sync` 同步正文。
+
+### 16.7 字段约束
+
+写错时 `api.window` 是 `undefined`，窗口也不会打开。
+
+- `id`：1 到 64 位，字母、数字、下划线、连字符。
+- `popout.label`：1 到 64 位，小写字母、数字、连字符。学习笔记是 `learning-notes-popout`。
+- `popout.path`：以 `/` 开头的站内路径。不能以 `//` 开头，不能包含 `..`、`?`、`#`。必须和 `routePath` 不同。
+- `width` 会被夹到 480–1600，`height` 夹到 360–1200。`minWidth` / `minHeight` 缺省等于宽高，并夹在同一范围内且不超过宽高。
+- `title` 缺省用 `label`，最长 80 个字符。
+- 权限、`popout` 和 `trust` 由管理员写进注册表。插件包不能自己给自己加上 `ui:window`。
+
+### 16.8 验收
+
+- 注册表没有 `ui:window`，或 `trust` 写成 `partner`：组件里 `api.window` 是 `undefined`，页面上没有「独立打开」。
+- `popout.path` 写成 `https://example.com`：同样没有 `api.window`。
+- 主页面点「独立打开」：桌面端出现标题、宽高与注册表一致的窗口，窗口里是同一份插件，且没有「独立打开」按钮。再点一次，聚焦已有窗口，不新开一扇。
+- 主页面改草稿：独立窗里的正文跟着变。独立窗改完点关闭：桌面端先完成 `registerBeforeClose` 里的保存，主页面能收到 `type: "saved"`。
+- `open({ handoff: "某条 id" })` 之后，独立窗里 `consumeHandoff()` 返回这串 id，地址栏上的 `handoff` 参数被去掉。
+- 同时写了 `layout: "english-learning"` 和 `popout`：`/english-learning/study-board` 在英语学习布局里打开，`/english-learning/study-board/popout` 在布局外打开同一份插件。`routes.ts` 里没有这两条静态路由。

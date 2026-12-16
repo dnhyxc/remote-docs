@@ -1,9 +1,15 @@
 # 每日阅读 Agent 自选生成
 
 > 相关文档：
-> - 规划稿：[Agent 自选生成配置](../../ideas/english/Agent自选认配置.md)
-> - 姊妹功能：[英语 Agent 领域工具](./英语Agent领域工具.md)、[Agent 大结果旁路展示](./Agent大结果旁路展示.md)
+> - 规划稿：[Agent 自选生成配置](../../ideas/english/Agent自选认配置.md)、[Agent原话提示词](./Agent原话提示词.md)（落地专题）、[原话作提示词](../../ideas/english/原话作提示词.md)（规划稿）
+> - 姊妹功能：[英语 Agent 领域工具](./英语Agent领域工具.md)、[Agent 大结果旁路展示](./Agent大结果旁路展示.md)、[自选生成提示词](./自选生成提示词.md)（设置页一次性提示词 + `openManual` 已收 `prompt`）
 > - 已有专题：[每日阅读生成调度](./每日阅读生成调度.md)、[每日阅读前端](./每日阅读前端.md)、[每日阅读日推失败上限](./每日阅读日推失败上限.md)
+>
+> **后继说明（2026-12-09）**：生成内核已支持本次 `prompt`。同日按 [原话作提示词](../../ideas/english/原话作提示词.md) 落地：识别题材 → 本次 `prompt`；仅无题材时「主题：/主题为」改芯片；提案与 `startConfirmedReading` 传 `prompt`。本篇正文里「主题关于…收成主题芯片」的旧描述以该专题为准。
+>
+> **后继说明（2026-12-10）**：自选生成已升级为**会话内草稿（DST）**，支持多轮改口（「改成三题」「不要语法」「取消」）。本篇正文的「每轮从已保存配置重新解析」「`manualReceipt` 单轮回执」「待确认提案直接 stop_tools」等描述以 [自选阅读多轮改稿草稿](./自选阅读多轮改稿草稿.md) 为准；`peekManualRun` 防重、`openManual` 管线、`domainMutation` 刷新等其余结论不变。
+>
+> **后继说明（2026-12-11）**：确认开写后新增**完成回执与状态对账**：`startConfirmedReading` 返回真实 `runId`、`openManual` 绑定 `agentSessionId`、写完向会话插「自选生成已完成」注记、新增 `GET daily-readings/manual/run`，Agent 侧用任务卡轮询展示进度。详见 [Agent 自选生成完成回执](./Agent自选生成完成回执.md) 与 [Agent 自选生成任务卡](./Agent自选生成任务卡.md)。
 
 ## 1. 背景与目标
 

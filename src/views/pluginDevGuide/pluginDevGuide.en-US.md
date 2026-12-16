@@ -1,6 +1,6 @@
 Audience: frontend developers building React / Vue Module Federation remotes (plugins) and untrusted iframe remotes for this host.
 
-Goal: scaffold the project, export exposes correctly, register in the Host registry, match standalone styling when embedded (Tooltip / Dialog / Teleport); multi-page remotes must expose a router shell with activate; pick a form in chapter 15 before editing the host. Plugins that stay off the sidebar and embed in an existing English-learning page are chapter 14. A full page inside the English-learning shell is registry-only. Third-party untrusted remotes use iframe + postMessage and must apply Host appearance snapshots (theme / accent).
+Goal: scaffold the project, export exposes correctly, register in the Host registry, match standalone styling when embedded (Tooltip / Dialog / Teleport); multi-page remotes must expose a router shell with activate; pick a form in chapter 15 before editing the host. Plugins that stay off the sidebar and embed in an existing English-learning page are chapter 14. A full page inside the English-learning shell is registry-only. A first-party window (open, save on close, sync across windows) is chapter 16. Third-party untrusted remotes use iframe + postMessage and must apply Host appearance snapshots (theme / accent).
 
 References (micro-apps outside this monorepo):
 - React multi-page: remote-react-shadcn (port 9010, in-memory NavigationProvider)
@@ -9,7 +9,7 @@ References (micro-apps outside this monorepo):
 - Contracts: packages/federation-kit/docs/plugin-guide
 - Host adapter: apps/frontend/src/federation (re-exports @dnhyxc-ai/federation-kit; appearance via capabilities/iframeAppearance.ts)
 
-Updated: 2026-12-08
+Updated: 2026-12-09
 
 ## Contents
 
@@ -112,11 +112,21 @@ Updated: 2026-12-08
 - [15. Which files a new plugin kind touches](#15-which-files-a-new-plugin-kind-touches)
   - [15.1 Pick one form](#151-pick-one-form)
   - [15.2 Full page inside English learning](#152-full-page-inside-english-learning)
+  - [15.2.1 Add a window on the same row](#1521-add-a-window-on-the-same-row)
   - [15.3 Top-level menu](#153-top-level-menu)
   - [15.4 An existing extension point](#154-an-existing-extension-point)
   - [15.5 Host files, only when you must](#155-host-files-only-when-you-must)
   - [15.6 Where the registry lives](#156-where-the-registry-lives)
   - [15.7 Acceptance](#157-acceptance)
+- [16. Add a plugin with its own window](#16-add-a-plugin-with-its-own-window)
+  - [16.1 What you ship, what the host ships](#161-what-you-ship-what-the-host-ships)
+  - [16.2 Registry](#162-registry)
+  - [16.3 Types](#163-types)
+  - [16.4 Page: open, handoff, save, sync](#164-page-open-handoff-save-sync)
+  - [16.5 Expose](#165-expose)
+  - [16.6 Where the main page mounts](#166-where-the-main-page-mounts)
+  - [16.7 Field limits](#167-field-limits)
+  - [16.8 Acceptance](#168-acceptance)
 
 ## 1. Architecture & loading
 
@@ -459,6 +469,33 @@ export type HostBridgeProps = {
       /** Plugin-center icon URL → colored svg markup. Requires ui:toast */
       readIconSvg?: (url: string) => Promise<string | null>;
     };
+    /** Speech. Requires ui:speech. See §15.2 */
+    speech?: {
+      speak: (input: {
+        text: string;
+        mode?: 'utterance' | 'article';
+        onSentence?: (sentence: string) => void;
+        onAwaiting?: (waiting: boolean) => void;
+        isActive?: () => boolean;
+      }) => Promise<void>;
+      stop: () => void;
+      pause: () => void;
+      resume: () => boolean;
+    };
+    /** First-party window. Requires ui:window and a valid registry popout. See chapter 16 */
+    window?: {
+      isPopout: () => boolean;
+      getWindowId: () => string;
+      open: (options?: { handoff?: string }) => Promise<void>;
+      consumeHandoff: () => string | null;
+      registerBeforeClose: (fn: () => void | Promise<void>) => () => void;
+      sync: {
+        publish: (msg: { type: string } & Record<string, unknown>) => void;
+        subscribe: (
+          handler: (msg: { type: string; windowId?: string } & Record<string, unknown>) => void,
+        ) => () => void;
+      };
+    };
     modules?: Readonly<Record<string, (...args: unknown[]) => unknown>>;
   };
   plugin: { id: string; version: string; routePath: string };
@@ -707,7 +744,7 @@ The host already paints sidebar icons and HostPoint buttons. A plugin page that 
 
 1. Add `ui:toast` to permissions. Without it, `api.ui` is missing.
 2. Read localStorage. The key is `dnhyxc.plugin.registry.${import.meta.env.PROD ? 'prod' : 'dev'}.v1`.
-3. Find the target plugin and take `(menu?.icon ?? host?.icon)?.trim()`.
+3. Find the target plugin and take `(menu?.icon ?? host?.icon ?? areaMenu?.icon)?.trim()`. A layout page stores its icon on `areaMenu.icon`.
 4. `const markup = await api.ui.readIconSvg(url)`. The value is a full `<svg>…</svg>` string, or `null`.
 5. Render it with `dangerouslySetInnerHTML` inside `inline-flex size-4 text-current`, so the icon follows the button text color.
 6. No URL, no `read`, `null`, or a thrown error: render `Puzzle`. While the request is in flight, keep an empty `size-4` box.
@@ -722,6 +759,7 @@ type RegistryPlugin = {
   id: string;
   menu?: { icon?: string };
   host?: { icon?: string };
+  areaMenu?: { icon?: string };
 };
 
 function registryIcon(id: string): string | undefined {
@@ -731,7 +769,11 @@ function registryIcon(id: string): string | undefined {
     if (!raw) return;
     const plugins = (JSON.parse(raw) as { plugins?: RegistryPlugin[] }).plugins;
     const plugin = plugins?.find((item) => item.id === id);
-    return (plugin?.menu?.icon ?? plugin?.host?.icon)?.trim() || undefined;
+    return (
+      plugin?.menu?.icon ??
+      plugin?.host?.icon ??
+      plugin?.areaMenu?.icon
+    )?.trim() || undefined;
   } catch {
     return;
   }
@@ -861,6 +903,33 @@ export type HostBridgeProps = {
       }) => Promise<{ path: string; name: string; src: string }[] | null>;
       /** Plugin-center icon URL → colored svg markup. Requires ui:toast */
       readIconSvg?: (url: string) => Promise<string | null>;
+    };
+    /** Speech. Requires ui:speech. See §15.2 */
+    speech?: {
+      speak: (input: {
+        text: string;
+        mode?: 'utterance' | 'article';
+        onSentence?: (sentence: string) => void;
+        onAwaiting?: (waiting: boolean) => void;
+        isActive?: () => boolean;
+      }) => Promise<void>;
+      stop: () => void;
+      pause: () => void;
+      resume: () => boolean;
+    };
+    /** First-party window. Requires ui:window and a valid registry popout. See chapter 16 */
+    window?: {
+      isPopout: () => boolean;
+      getWindowId: () => string;
+      open: (options?: { handoff?: string }) => Promise<void>;
+      consumeHandoff: () => string | null;
+      registerBeforeClose: (fn: () => void | Promise<void>) => () => void;
+      sync: {
+        publish: (msg: { type: string } & Record<string, unknown>) => void;
+        subscribe: (
+          handler: (msg: { type: string; windowId?: string } & Record<string, unknown>) => void,
+        ) => () => void;
+      };
     };
     modules?: Readonly<Record<string, (...args: unknown[]) => unknown>>;
   };
@@ -1133,7 +1202,7 @@ export function useHostLocale(api?: {
 
 ### 9.1 Permissions
 
-ui:toast (showToast / setAppFullscreen / downloadBlob / pickLocalFiles / readIconSvg — plugin-center icons, §5.10.1), nav:subtree, http:plugin-api, ui:speech (`api.speech`; speech, not an extension point; §15.2), modules:point (a registered extension point, including `ebook.read`; chapter 14), modules:learningNotes, modules:chat (those two are not extension points). Least privilege; null-check APIs. A permission you did not list is undefined on the bridge.
+ui:toast (showToast / setAppFullscreen / downloadBlob / pickLocalFiles / readIconSvg — plugin-center icons, §5.10.1), nav:subtree, http:plugin-api, ui:speech (`api.speech`; speech, not an extension point; §15.2), ui:window (`api.window`; first-party window, save-on-close, and cross-window sync; only when `trust` is `first-party` and `popout` is valid; chapter 16), modules:point (a registered extension point, including `ebook.read`; chapter 14), modules:chat (open one thread; not an extension point). Least privilege; null-check APIs. A permission you did not list is undefined on the bridge.
 
 ### 9.2 React registry sample
 
@@ -1198,7 +1267,7 @@ Set framework: "vue". Align remoteName/expose with vite config.
 
 ### 9.4 Field cheat-sheet
 
-id, remoteName, expose, framework, entry, routePath, injectRoute, menu, permissions, preload, trust, iframeUrl, host (`surface` and `slot` must already exist in the §14.2 table, SVG `icon`, `order`; chapter 14), layout / areaMenu (mount inside an existing product layout and show a card there; the only layout id today is `english-learning`; chapter 15). Do not set `host` and `layout` on the same plugin. Deploy new dist for cache bust—Host fingerprints mf-manifest.json.
+id, remoteName, expose, framework, entry, routePath, injectRoute, menu, permissions, preload, trust, iframeUrl, host (`surface` and `slot` must already exist in the §14.2 table, SVG `icon`, `order`; chapter 14), layout / areaMenu (mount inside an existing product layout and show a card there; the only layout id today is `english-learning`; `areaMenu.order` is ascending and defaults to 100; chapter 15; an `areaMenu.actions[]` item may set `"popout": true` and omit `to` to open the chapter 16 window), popout (path, label, title, and size for a first-party window; also requires `ui:window` and `trust: "first-party"`; chapter 16). Do not set `host` and `layout` on the same plugin. The plugin center sorts by the first of `menu.order`, `host.order`, and `areaMenu.order`. Deploy new dist for cache bust—Host fingerprints mf-manifest.json.
 
 ### 9.5 untrusted iframe sample
 
@@ -1901,7 +1970,7 @@ A plugin that actually shows up on the page is these four things:
 
 Scaffolding, style isolation, and shared federation dependencies stay in chapters 1–8. Word detail, the detail list, and import already live in `dnhyxc-ai-plugins`. A new plugin built into that same remote keeps pointing `entry` at the same `mf-manifest.json`.
 
-Learning notes and opening a chat thread stay on `modules:learningNotes` and `modules:chat`. They are not this chapter. The reader surface `ebook.read` is this chapter: context is `bookId` and `bookTitle`, commands are `navigateToCfi`, `openThought`, and `closeIdeasList`. The reader page still draws its own buttons and drawer.
+The learning-notes window uses `ui:window` in chapter 16. Opening a chat thread stays on `modules:chat`. Neither belongs to this chapter. The reader surface `ebook.read` is this chapter: context is `bookId` and `bookTitle`, commands are `navigateToCfi`, `openThought`, and `closeIdeasList`. The reader page still draws its own buttons and drawer.
 
 ### 14.1 Pick how it mounts
 
@@ -2357,9 +2426,9 @@ One plugin has one mount. If you set `layout`, do not also set `host`. Speech is
 | --- | --- | --- | --- |
 | A. Existing extension point | A slot that already exists on a word card, a library, mistakes, favorites, review, daily reading, or the reader | `injectRoute: false`, `host.surface`, `host.slot`, permission `modules:point` | No change. Fields and commands are chapter 14 |
 | B. New extension point | A page that has no slot yet | Same as A | Yes. See §15.5 |
-| C. Page-owned full screen | Learning notes, including its separate window | `injectRoute: false`, plus that page's module, for example `modules:learningNotes` | Yes: `router/routes.ts` and a `PluginHostPage` on that page. A new English-learning page does not use this form |
+| C. Page-owned full screen | A page outside the registered layouts, embedded in a page the host already owns | `injectRoute: false`, no `host`, no `layout` | Yes: one static route in `router/routes.ts` and a `PluginHostPage`. An English-learning page, including one with a window, uses form E |
 | D. Top-level menu | One item on the main app menu, outside the English-learning shell | `injectRoute: true` (the default) and `menu` | No change |
-| E. English-learning layout page | One card on the English-learning sidebar. The page stays inside that layout. Sentence collect is this form | `layout: "english-learning"`, `injectRoute: false`, `areaMenu` | No change |
+| E. English-learning layout page | One card on the English-learning sidebar. The page stays inside that layout. Sentence collect is this form. Learning notes is the same form plus a window | `layout: "english-learning"`, `injectRoute: false`, `areaMenu`. Add `popout` and `ui:window` for a window. See §15.2.1 | No change |
 
 If both `injectRoute` and `layout` are true, the host keeps the layout route after startup. The top-level route does not remain.
 
@@ -2376,7 +2445,7 @@ This plugin ships two things. Host source stays untouched:
   "remoteName": "remotePlugins-englishCollect",
   "expose": "./EnglishCollect",
   "title": {
-    "zh-CN": "语句和短文收集",
+    "zh-CN": "英文收集",
     "en-US": "Collect sentences and passages"
   },
   "description": {
@@ -2391,6 +2460,7 @@ This plugin ships two things. Host source stays untouched:
   "layout": "english-learning",
   "areaMenu": {
     "area": "english-learning",
+    "order": 20,
     "description": {
       "zh-CN": "短语、一句或一篇都行",
       "en-US": "A phrase, sentence, or passage"
@@ -2424,8 +2494,9 @@ Path rules:
 - The host inserts that relative path as a child of the English-learning layout. Do not add the same path again in `apps/frontend/src/router/routes.ts`.
 - `areaMenu.area` is `english-learning`. Each `actions[].to` must equal this plugin's `routePath`, or start with that path plus `?`, `#`, or `/`. A `to` of `/chat` is not shown and does not navigate.
 - An omitted or empty `actions` list makes the card link `title` to `routePath`.
-- The icon is `areaMenu.icon`, then `host.icon`, and the value is an SVG URL. With neither, the card shows a puzzle icon. Every card of this kind uses the host's fixed cyan gradient. The registry cannot pass a color class.
-- The sidebar key is `plugin:<id>`. `id` is 1 to 64 characters of letters, digits, underscore, or hyphen. Position is saved only after a drag. A newly enabled plugin that has never been dragged is appended. Disabling and enabling it again appends it again.
+- `areaMenu.order` sorts the card. Smaller comes first. Omitted means 100. The plugin center reads the first of `menu.order`, `host.order`, and `areaMenu.order`. A top-level menu uses `menu.order`, an extension point uses `host.order`, and a layout page uses `areaMenu.order`. Do not add `menu` or `host` only to get a sort key.
+- The icon is `areaMenu.icon`, then `host.icon`, and the value is an SVG URL. Uploading an icon in the plugin center writes `icon` on each of `menu`, `host`, and `areaMenu` that already exists. It does not create `menu` or `host`. With neither, the card shows a puzzle icon. Every card of this kind uses the host's fixed cyan gradient. The registry cannot pass a color class.
+- The sidebar key is `plugin:<id>`. `id` is 1 to 64 characters of letters, digits, underscore, or hyphen. Before the first drag, cards in the same area follow `areaMenu.order`. After a drag, the account order wins, and changing `order` does not move a saved card. Disabling and enabling it again appends it again.
 - Delisting keeps the route. The original URL shows the delisted message, not a 404.
 
 To speak, add `ui:speech` and call `api.speech`. Without that permission `api.speech` is `undefined`. Fall back to `speechSynthesis` in the remote.
@@ -2456,6 +2527,66 @@ api.speech?.stop();
 - `stop` stops whatever the host is playing, including audio from another page.
 
 `onSentence` is a function and cannot cross an iframe `postMessage`. A `trust: "untrusted"` plugin must not depend on these callbacks.
+
+### 15.2.1 Add a window on the same row
+
+Learning notes has moved off the host's static route and onto this row. Compared with sentence collect, the registry adds `popout` and the `ui:window` permission, and one `areaMenu.actions` item sets `"popout": true` and omits `to`. The host does not change `routes.ts` or `EnglishSidebar.tsx`.
+
+The page and the window use two injector keys, so both can live on one registry row. The page uses the plugin id and mounts inside the English-learning layout. The window uses `popout:<id>` and mounts outside that layout. `popout.path` must differ from `routePath`. `/english-learning/notes/popout` sits under the English-learning URL and is still a route outside the shell.
+
+```json
+{
+  "id": "learningNotes",
+  "remoteName": "remotePlugins-learningNotes",
+  "expose": "./LearningNotes",
+  "title": { "zh-CN": "学习笔记", "en-US": "Learning notes" },
+  "routePath": "/english-learning/notes",
+  "entry": "http://127.0.0.1:9008/mf-manifest.json",
+  "version": "1.0.0",
+  "hostApiRange": "^1.0.0",
+  "injectRoute": false,
+  "layout": "english-learning",
+  "areaMenu": {
+    "area": "english-learning",
+    "order": 10,
+    "description": {
+      "zh-CN": "用插件记录学习收获",
+      "en-US": "Capture learning notes via MF plugin demo"
+    },
+    "actionHint": {
+      "zh-CN": "在当前页面打开笔记，或独立窗口",
+      "en-US": "Open notes on this page, or in a separate window"
+    },
+    "actions": [
+      {
+        "label": { "zh-CN": "打开学习笔记", "en-US": "Open study notes" },
+        "to": "/english-learning/notes"
+      },
+      {
+        "label": { "zh-CN": "独立窗口打开", "en-US": "Open in window" },
+        "popout": true
+      }
+    ]
+  },
+  "popout": {
+    "path": "/english-learning/notes/popout",
+    "label": "learning-notes-popout",
+    "title": "学习笔记",
+    "width": 942,
+    "height": 664,
+    "minWidth": 720,
+    "minHeight": 510
+  },
+  "permissions": ["ui:toast", "nav:subtree", "http:plugin-api", "ui:window"],
+  "preload": "route",
+  "enabled": true,
+  "trust": "first-party"
+}
+```
+
+The sidebar key is `plugin:learningNotes`. The card uses the same gradient as every other plugin card, including sentence collect. A previously saved order key `notes` is no longer recognized, so the card shows at the end until the user drags it once.
+
+Opening the window, saving on close, and syncing across windows are chapter 16. `trust` must be `first-party`. Refetch the registry in the plugin center after editing it. An old cached row without `layout` makes the page URL 404.
 
 ### 15.3 Top-level menu
 
@@ -2492,10 +2623,10 @@ On startup the host adds this route under the main layout. The URL is `routePath
 | You need | Change | Leave alone |
 | --- | --- | --- |
 | Another English-learning page, its sidebar card, or speech on that page | The remote, plus registry `layout`, `areaMenu`, and `ui:speech` | `router/routes.ts`, `EnglishSidebar.tsx`, `points/catalog.ts`, `points/command.ts` |
-| A new layout id, for example a full page inside the ebook shell | Add one line to `LAYOUTS` in `apps/frontend/src/federation/runtime/layoutRoutes.ts`. The value is that layout route's `path`, and that route is already a child of the main layout | Do not infer the layout from a path prefix. `/english-learning/notes/popout` sits under the English-learning URL and outside the English-learning layout, so the notes popout stays form C |
+| A new layout id, for example a full page inside the ebook shell | Add one line to `LAYOUTS` in `apps/frontend/src/federation/runtime/layoutRoutes.ts`. The value is that layout route's `path`, and that route is already a child of the main layout | Do not infer the layout from a path prefix. `/english-learning/notes/popout` sits under the English-learning URL and is still injected from `popout`, outside the shell. It is not form C |
 | A product-area sidebar that is not English learning | That area's page calls `useAreaPlugins(area)` and draws its own cards. Set `areaMenu.area` to the same area | `packages/federation-kit/src/enabled/areaMenu.ts` stays as it is. The `plugin:` order store belongs to the English-learning sidebar and does not appear in other areas |
 | A new slot, or a point the page does not have | Add the point or slot in `apps/frontend/src/federation/points/catalog.ts` and render `HostPoint` on the page. An action slot sets `opens`, and the page also renders the drawer slot's `HostPoint`. Fields come from `usePointContext` and `<HostPoint payload>`. Commands with no page closure go in `points/command.ts`. Commands that close over the page bind in that page's effect | Do not add a directory under `federation/modules/`, and do not add `modules:<plugin id>` |
-| A dedicated API and a separate window, as learning notes has | A static route, `PluginHostPage` on that page, and the matching `modules:*` | Do not copy this for a new English-learning page |
+| An English-learning page plus a window, as learning notes has | The remote, plus registry `layout`, `areaMenu`, `popout`, and `ui:window`. The plugin calls only `api.window`. See chapter 16 | `router/routes.ts` and `EnglishSidebar.tsx`. Do not add `federation/modules/<plugin id>` or `modules:<plugin id>` |
 | A host-owned English-learning sidebar card, not a plugin | Add the same key to `apps/frontend/src/views/englishLearning/sidebar/cardKeys.ts` and `apps/backend/src/services/english-learning/english-learning-sidebar-card.constants.ts`, and register the node in the sidebar `cardNodes` | Do not put `plugin:` keys in those two lists. The server appends missing host keys only. The order DTO is an array of strings |
 
 An unknown layout, a child path that does not match, and a `to` outside the plugin route are skipped quietly. If the plugin center shows it enabled and the page does not, check those three, then refetch the registry.
@@ -2516,4 +2647,237 @@ The sidebar-order API keeps well-formed `plugin:<id>` keys and still appends mis
 - An `actions[].to` of `/chat` is not rendered.
 - Without `ui:speech`, `api.speech` is `undefined`. With it, an utterance caches under `plugin_speech`, and an article reports each sentence as text.
 - Drag the plugin card between host cards and refresh: the position remains. Disable and enable a plugin that was never dragged: it returns at the end.
-- Word-card playback, top-level `injectRoute` plugins, and the learning-notes window keep their existing behavior.
+- Word-card playback and top-level `injectRoute` plugins keep their existing behavior. Check the learning-notes window against chapter 16: the main page opens the window, close runs the save callback, and the other window receives the `type`.
+
+## 16. Add a plugin with its own window
+
+This chapter is how a first-party plugin keeps a page inside the host and also opens one separate window. Learning notes already ships this way. Copy the registry row and the component below, replace `studyBoard` with your id, and replace the draft field with your own data.
+
+The host opens the window, draws the window chrome, waits for save on close, and delivers messages to the other window. The plugin owns the button, the content to save, and the message `type`. Do not add `modules/<plugin id>` for this, and do not declare `modules:learningNotes`. That permission is no longer wired, so the object is never there.
+
+### 16.1 What you ship, what the host ships
+
+You ship three things:
+
+1. One default-exported page component. The main page and the window load the same expose.
+2. One registry row: `trust` is `first-party`, `permissions` includes `ui:window`, and `popout` is set. `popout.path` and `routePath` are two different in-app paths.
+3. Calls only on `api.window`. If that object is missing, do not render "Open window".
+
+The host already does the rest. Do not rebuild it in the plugin:
+
+- It injects a route outside the app shell at `popout.path`, with the same `pluginId`. That window has no English-learning sidebar.
+- On desktop, closing the window runs every `registerBeforeClose` callback, then closes. Closing a browser child window does not run those callbacks.
+- The sync channel is `dnhyxc-<plugin id>-sync-v1`. Do not open your own `BroadcastChannel`.
+- `publish` has its `windowId` overwritten by the host.
+
+`api.window` is `undefined` unless all of these hold: `trust` is `first-party`, `ui:window` is listed, and `popout` has a legal path and label. `partner`, `untrusted`, and iframe plugins do not receive it even if they list the permission.
+
+### 16.2 Registry
+
+Learning notes uses this shape. The row below is a copyable "study board":
+
+```json
+{
+  "id": "studyBoard",
+  "remoteName": "remotePlugins-studyBoard",
+  "expose": "./StudyBoard",
+  "title": { "zh-CN": "学习看板", "en-US": "Study board" },
+  "description": {
+    "zh-CN": "在主页面和独立窗里编辑同一份草稿。",
+    "en-US": "Edit one draft in the page and in its own window."
+  },
+  "routePath": "/english-learning/study-board",
+  "entry": "http://127.0.0.1:9008/mf-manifest.json",
+  "version": "1.0.0",
+  "hostApiRange": "^1.0.0",
+  "injectRoute": false,
+  "layout": "english-learning",
+  "areaMenu": {
+    "area": "english-learning",
+    "order": 30,
+    "actions": [
+      {
+        "label": { "zh-CN": "打开", "en-US": "Open" },
+        "to": "/english-learning/study-board"
+      },
+      {
+        "label": { "zh-CN": "独立打开", "en-US": "Open window" },
+        "popout": true
+      }
+    ]
+  },
+  "popout": {
+    "path": "/english-learning/study-board/popout",
+    "label": "study-board-popout",
+    "title": "学习看板",
+    "width": 942,
+    "height": 664,
+    "minWidth": 720,
+    "minHeight": 510
+  },
+  "permissions": ["ui:toast", "nav:subtree", "http:plugin-api", "ui:window"],
+  "preload": "route",
+  "enabled": true,
+  "trust": "first-party"
+}
+```
+
+The shipped learning-notes row uses the same fields: `layout` is `english-learning`, `routePath` is `/english-learning/notes`, `popout.path` is `/english-learning/notes/popout`, `popout.label` is `learning-notes-popout`, and permissions include `ui:window`. The sidebar card comes from `areaMenu`, with key `plugin:learningNotes`. There is no `host`, no `modules:learningNotes`, and no static `/english-learning/notes` route in the host.
+
+A form E `areaMenu` can open the window from a card button:
+
+```json
+"actions": [
+  {
+    "label": { "zh-CN": "独立打开", "en-US": "Open window" },
+    "popout": true
+  }
+]
+```
+
+When `"popout": true`, omit `to`. That action can sit on a plugin that also sets `layout`. The layout route is injected under the plugin id, and the window route under `popout:<id>`, so they do not replace each other. The learning-notes sidebar button is this `areaMenu` action. The button inside the plugin page still calls `win.open()` below.
+
+### 16.3 Types
+
+The `HostBridgeProps` in §5.1 already includes `api.window`. You define the extra message fields. The host only requires a string `type`. Learning notes uses `selection`, `draft`, `saved`, `deleted`, `list-changed`, `request-state`, and `state-snapshot`. A new plugin picks its own names.
+
+```typescript
+type BoardMsg = {
+  type: string;
+  windowId?: string;
+  text?: string;
+};
+```
+
+### 16.4 Page: open, handoff, save, sync
+
+`src/views/study-board/index.tsx`. The close callback must read the latest text from a ref. Putting `text` in the effect dependencies re-registers the callback on every keystroke.
+
+```tsx
+import { useEffect, useRef, useState } from 'react';
+import type { HostBridgeProps } from '@/types/host';
+
+type BoardMsg = {
+  type: string;
+  windowId?: string;
+  text?: string;
+};
+
+export default function StudyBoard({ api }: HostBridgeProps) {
+  const win = api.window;
+  const [text, setText] = useState('');
+  const textRef = useRef(text);
+  textRef.current = text;
+
+  useEffect(() => {
+    if (!win) return;
+    const localId = win.getWindowId();
+    const offSync = win.sync.subscribe((msg: BoardMsg) => {
+      if (msg.windowId === localId) return;
+      if (msg.type === 'draft' && typeof msg.text === 'string') setText(msg.text);
+      if (msg.type === 'saved' && typeof msg.text === 'string') setText(msg.text);
+    });
+    const handoff = win.consumeHandoff();
+    if (handoff) setText(handoff);
+    const offClose = win.isPopout()
+      ? win.registerBeforeClose(async () => {
+          const latest = textRef.current;
+          await api.http?.put('/plugin-api/study-board', { text: latest });
+          win.sync.publish({ type: 'saved', text: latest });
+        })
+      : undefined;
+    return () => {
+      offSync();
+      offClose?.();
+    };
+  }, [api.http, win]);
+
+  if (!win) return <p>This plugin has no window. Check trust, ui:window, and popout.</p>;
+
+  return (
+    <section>
+      {win.isPopout() ? null : (
+        <button type="button" onClick={() => void win.open({ handoff: textRef.current })}>
+          Open window
+        </button>
+      )}
+      <textarea
+        value={text}
+        onChange={(event) => {
+          const next = event.target.value;
+          setText(next);
+          win.sync.publish({ type: 'draft', text: next });
+        }}
+      />
+    </section>
+  );
+}
+```
+
+What each method does:
+
+- `isPopout()` is true when the current URL is `popout.path`. Do not render "Open window" there.
+- `open({ handoff })` opens or focuses the window using the registry label, title, and size. `handoff` becomes `?handoff=` on the child URL. Omit it to open the window alone.
+- `consumeHandoff()` reads the `handoff` query and removes it from the address bar, then reads this window's `sessionStorage` key `dnhyxc_popout_handoff_<plugin id>`. The value is deleted after the read. Call it once on mount. `sessionStorage` is not shared across windows, so `open` puts the value on the query string.
+- `getWindowId()` is this window's id. Compare it inside `subscribe` and ignore messages you just published.
+- `sync.publish({ type, ... })` drops the message when `type` is empty. Every other field is yours. The host sets `windowId`.
+- `registerBeforeClose(fn)` should be registered only when `isPopout()` is true. The return value unregisters it. `fn` may be async. Desktop waits for it. Handle a failed save inside `fn`; the host still closes the window.
+
+Standalone preview has no host, so `api.window` is missing. Add a no-op in `src/utils/mockHost.ts` so the preview can render the button:
+
+```typescript
+window: {
+  isPopout: () => false,
+  getWindowId: () => 'preview',
+  open: async () => {},
+  consumeHandoff: () => null,
+  registerBeforeClose: () => () => {},
+  sync: {
+    publish: () => {},
+    subscribe: () => () => {},
+  },
+},
+```
+
+### 16.5 Expose
+
+The host loads the expose and does not run `main.tsx`. Import styles from the entry, as in chapter 7.
+
+```tsx
+// src/index.ts
+import '@/styles.css';
+import StudyBoard from './views/study-board';
+
+export default StudyBoard;
+```
+
+Add `"./StudyBoard": "./src/index.ts"` under `exposes` in `vite.config.ts`. `remoteName` matches the federation `name`.
+
+### 16.6 Where the main page mounts
+
+Do not add the window path to `routes.ts`. Pick the main page from chapter 15:
+
+- An English-learning page plus a window, like learning notes: form E. Set `layout: "english-learning"`, `areaMenu`, `popout`, and `ui:window`. `syncLayoutRoutes` injects the page, and `popout.path` injects the window. Do not add either path to `routes.ts`.
+- A top-level menu page: form D, `injectRoute: true` plus `menu`. Keep a separate `popout.path`. With no `layout`, the window route is still injected.
+
+The same expose mounts once on the main page and once in the window. Use `isPopout()` to hide the button, and `sync` to keep the text together.
+
+### 16.7 Field limits
+
+A bad value leaves `api.window` undefined, and the window does not open.
+
+- `id`: 1 to 64 characters of letters, digits, underscore, or hyphen.
+- `popout.label`: 1 to 64 characters of lowercase letters, digits, or hyphen. Learning notes uses `learning-notes-popout`.
+- `popout.path`: an in-app path starting with `/`. It must not start with `//` and must not contain `..`, `?`, or `#`. It must differ from `routePath`.
+- `width` is clamped to 480–1600 and `height` to 360–1200. `minWidth` / `minHeight` default to the width and height, then clamp to that same range without exceeding them.
+- `title` defaults to `label` and is cut at 80 characters.
+- An admin writes the permission, `popout`, and `trust` into the registry. The plugin binary cannot grant itself `ui:window`.
+
+### 16.8 Acceptance
+
+- Without `ui:window`, or with `trust` set to `partner`, `api.window` is `undefined` and the page has no "Open window" button.
+- `popout.path` set to `https://example.com` also leaves `api.window` undefined.
+- "Open window" on the main page opens a desktop window whose title and size match the registry. The window shows the same plugin and has no "Open window" button. A second click focuses that window.
+- Editing the draft on the main page updates the window. Closing the window on desktop finishes the save inside `registerBeforeClose`, and the main page receives `type: "saved"`.
+- After `open({ handoff: "some-id" })`, `consumeHandoff()` in the window returns that string, and `handoff` is gone from the address bar.
+- With both `layout: "english-learning"` and `popout`, `/english-learning/study-board` opens inside the English-learning layout, and `/english-learning/study-board/popout` opens the same plugin outside that layout. Neither path is a static route in `routes.ts`.

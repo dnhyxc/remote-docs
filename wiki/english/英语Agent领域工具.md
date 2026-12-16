@@ -7,6 +7,10 @@
 > - 已有专题：[英语 Agent 联网次数封顶](./英语Agent联网次数封顶.md)、[英语学习快捷意图输入](./英语学习快捷意图输入.md)
 > - 姊妹功能：[Agent 大结果旁路展示](./Agent大结果旁路展示.md)、[整库问法稳定出卡](./整库问法稳定出卡.md)、[每日阅读 Agent 自选生成](./每日阅读Agent自选生成.md)
 > - 后继更新（2026-10-29）：[词句分类列出](./词句分类列出.md)、[分类截断续批](./分类截断续批.md)、[决策改用千问](./决策改用千问.md)、[筛选卡续答与整类收藏](./筛选卡续答与整类收藏.md)、[确认条按会话隔离](./确认条按会话隔离.md)
+> - 后继更新（2026-12-10）：[自选阅读多轮改稿草稿](./自选阅读多轮改稿草稿.md)——`el_daily_reading.generate_manual` 改为读草稿 + 抽增量 + 换新提案，新增取消语义与 `ElProposalStore.discard`，回执改由 `formatManualReceipt` 生成；本文 `generate_manual` 与 `manualReceipt` 代码块视为改动前基线
+> - 后继更新（2026-12-11）：[Agent 自选生成完成回执](./Agent自选生成完成回执.md)——`startConfirmedReading` 增加 `opts.agentSessionId` 并返回真实 `runId`/`null`；`confirm_proposal` 工具分支在启动失败时返回 `unavailable`；`commitProposal` 响应新增 `runId`
+> - 后继更新（2026-12-11）：[语句主题与数量解析](./语句主题与数量解析.md)——`CLASSIC_TOPIC` 增补「关于主题的 N 个经典语句」「关于「主题」相关的 N 个语句」等句式，`countNear` 优先识别「N 个/条 + 语句」；`parsePackAsk` 主体结构不变
+> - 后继更新（2026-12-11）：[词书语句生成任务卡](./词书语句生成任务卡.md)——`startConfirmedPack` 改为预分配并返回 `vocabStreamId` / `classicStreamId`，`commitProposal` 随确认响应下发；本文 `startConfirmedPack` 相关代码块视为改动前基线
 
 ## 1. 背景与目标
 

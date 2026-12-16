@@ -24,6 +24,7 @@
 | [布局整页插件.md](./布局整页插件.md) | **英语学习壳内整页插件**：`layout` 子路由、`areaMenu` 侧栏卡片、`ui:speech`；语句收集已迁出宿主专用页 |
 | [模块联邦实现指南.md](./模块联邦实现指南.md) | Module Federation 清单、运行时加载、共享依赖与插件描述符的整体实现 |
 | [插件注册宿主API.md](./插件注册宿主API.md) | Registry 的 `hostApi` / `hostApiRange` 校验与兼容规则 |
+| [插件注册表冲突检测.md](./插件注册表冲突检测.md) | **注册表冲突检测（2026-12-15）**：`findRegistryClash` 检测 id 重复/路由路径重复/popout.label 重复/remoteName 对应不同 entry；编辑器实时检测+底部提示+禁用保存/上传；`acceptPopout` 拆出为 `popoutSpec.ts`；字段帮助面板大扩充+唯一标记（含全部实现代码逐行注释） |
 | [动态插件系统.md](./动态插件系统.md) | 动态插件系统早期完整实现与演进基线 |
 | [插件核心重构.md](./插件核心重构.md) | runtime、bridge、types、mf 等核心模块的分层职责 |
 | [联邦工具迁移.md](./联邦工具迁移.md) | `@dnhyxc-ai/federation-kit` 与主站薄适配层的职责边界 |

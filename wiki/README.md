@@ -66,6 +66,7 @@
 | 选区朗读无法用系统媒体键（Touch Bar/控制中心）控制 | [chat/选区朗读媒体会话.md](./chat/选区朗读媒体会话.md) |
 | 听书/朗读 loading 时 Touch Bar 仍可点 / 连点导致条状态错乱 | [ebook/EPUB听书触控栏加载.md](./ebook/EPUB听书触控栏加载.md) |
 | 每日阅读朗读不从暂停处继续 / 正文不跟读高亮 / 当前句没有中文 | [english/每日阅读逐句播放.md](./english/每日阅读逐句播放.md) |
+| 存量每日阅读篇没有逐句中文 / 句译条数对不上不显示          | [english/每日阅读句译补齐.md](./english/每日阅读句译补齐.md)                                                                |
 | 电子书听书与选区朗读同时出声 / 互斥异常                           | [ebook/听书互斥控制.md](./ebook/听书互斥控制.md)                                                                             |
 | 删除的书又出现在书架 / 直链提示「书籍已删除」 / 分类角标不下降    | [ebook/前台删除标记.md](./ebook/前台删除标记.md) §11 排查速查 + [ebook/书籍违规下架.md](./ebook/书籍违规下架.md)             |
 | 打开已删除/下架的书仍渲染正文 / 想法划线连弹错误                  | [ebook/阅读页不可读拦截.md](./ebook/阅读页不可读拦截.md)                                                                       |
@@ -85,6 +86,7 @@
 | 桌面发新版插件仍是旧版 / remoteEntry 被缓存                         | [plugins/插件入口缓存失效.md](./plugins/插件入口缓存失效.md)（`version@manifestHash`）+ [ops/远程无存储缓存.md](./ops/远程无存储缓存.md) |
 | 线上 `/plugins` `useLocation` 无 Router context                     | [plugins/模块联邦共享React路由.md](./plugins/模块联邦共享React路由.md)                                                                                          |
 | 保存 registry 报 hostApi 不兼容 / 误改 hostApiRange                   | [plugins/插件注册宿主API.md](./plugins/插件注册宿主API.md)                                                                                        |
+| 插件 id 重复 / 路由路径撞车 / popout 标签串窗 / remoteName 冲突       | [plugins/插件注册表冲突检测.md](./plugins/插件注册表冲突检测.md)（保存前校验 + 编辑器实时检测 + 字段帮助唯一标记）                                        |
 | 改 remote-plugins 内容页面刷两次 / Importing a module script failed | [plugins/远程插件HMR.md](./plugins/远程插件HMR.md)                                                                                                    |
 | 插件生命周期钩子同文件挂载 + Fast Refresh 兼容（App.activate / default 静态属性） | [app/插件生命周期共置.md](./plugins/插件生命周期共置.md)                                                                               |
 | MF 插件语言同步（Host → Remote locale 推送 / i18n 完整接入）         | [plugins/模块联邦插件语言同步.md](./plugins/模块联邦插件语言同步.md)                                                                                            |
@@ -137,7 +139,10 @@
 | 学习笔记未保存橙点 / 保存图标脏标记                                 | [english/学习笔记脏保存.md](./english/学习笔记脏保存.md)                                                                            |
 | 单词卡没有详解图标 / 点了不出内容 / 同一个词重复生成                 | [english/单词详解缓存与抽屉.md](./english/单词详解缓存与抽屉.md)（缓存与生成主文档）+ [english/学习页扩展点.md](./english/学习页扩展点.md)（当前卡片槽位与通用抽屉会话） |
 | 单词详解列表为空 / 翻页重复或漏行 / 两个抽屉叠在一起                 | [english/单词详解列表.md](./english/单词详解列表.md)（词库绑定 + 三源合并 + Redis 缓存 + 游标分页 + 抽屉覆盖 / 揭开）· [english/详解抽屉瞬时让位.md](./english/详解抽屉瞬时让位.md)（点词时下层同一帧隐藏，详解不滑入） |
-| 生词页打不开解析 / 导出总是整表 / 从列表进详情后列表没了             | [english/生词接入解析.md](./english/生词接入解析.md) · [english/生词按条件导出.md](./english/生词按条件导出.md) · [english/生词解析叠层.md](./english/生词解析叠层.md) |
+| 详解列表慢 / 大词库卡 / 关掉详解后列表从第一页重拉                   | [english/单词详解列表SQL重构.md](./english/单词详解列表SQL重构.md)（SQL 物化表替代 Redis Zset）· [english/插件Portal作用域固定.md](./english/插件Portal作用域固定.md)（抽屉固定挂自己的 scope） |
+| 收集短文里想收生词 / 收集生词列表 / 收集生词导出                     | [english/英语收集生词.md](./english/英语收集生词.md)（宿主表与接口 + toggle + 游标分页 + 编辑释义 + 详解 collect scope）· [english/英文收集生词前端.md](./english/英文收集生词前端.md)（气泡书签 + 选区收集 + 状态回填）· [english/收集生词页.md](./english/收集生词页.md)（kind=collect 复用 + 无篇目筛选 + 独立插件入口） |
+| 收集页打不开生词列表 / 导入 / 生词导出命令找不到                     | [english/插件单词库命令通用化.md](./english/插件单词库命令通用化.md)（命令按点编译 + scope 参数化 + 按槽找插件 + 导出下沉） |
+| 生词页打不开解析 / 导出总是整表 / 从列表进详情后列表没了             | [english/生词接入解析.md](./english/生词接入解析.md) · [english/生词按条件导出.md](./english/生词按条件导出.md)（§8 插件侧直连导出） · [english/生词解析叠层.md](./english/生词解析叠层.md) · [english/生词可展开搜索.md](./english/生词可展开搜索.md) |
 | 手动导入详解失败 / 不在本库的词被跳过 / 导入后不显示                 | [english/手动导入单词详解.md](./english/手动导入单词详解.md)（白名单校验 + parseVocabDetail 严格校验 + 幂等 upsert + 词库 `library-card-action` 入口） |
 | 学习笔记导出 Word / 长文性能优化（TitleNode / opt-in 扩展 / 乐观预览） | [english/学习笔记导出性能.md](./english/学习笔记导出性能.md)                                                                          |
 | 学习笔记编辑/预览卡顿（长文窗口化 / 列表隔离）                       | [ideas/学习笔记编辑器预览卡顿.md](./ideas/notes/学习笔记编辑器预览卡顿.md)                                                              |
@@ -151,6 +156,7 @@
 | 图片 OCR / 附件识图                                               | [llm/OCR创建LLM GLM.md](./llm/OCR创建LLM GLM.md)                                                                                                 |
 | Agent 一句里既要库清单又要「关于…」筛选 / 错题「有哪些资源」不出卡 | [english/Agent复合意图通用化.md](./english/Agent复合意图通用化.md)（复合意图补丁 + IntentFrame 路线）· [english/语境意图总路由.md](./english/语境意图总路由.md)（单 kind 总路由） |
 | Agent 续问「那本库再筛…」接不上 /「所有关于…的单词」被当整库 / 想回退意图帧 | [english/英语Agent意图帧.md](./english/英语Agent意图帧.md)（IntentFrame M3：slots+plan 一次解析、`EL_INTENT_FRAME=0` 回退 legacy） |
+| 确认条数字和气泡对不上 / 取消条粘住 / 已在收藏仍显示旧条 / 发新消息旧条不消 | [english/收藏取消确认条.md](./english/收藏取消确认条.md)（正文与确认条同源 + dismiss + send 清 pending + cancel 跳过 classify） |
 |「收藏所有关于…的单词」确认条挂整库 107 条 | [english/关于类收藏筛选卡.md](./english/关于类收藏筛选卡.md)（先补筛选卡再选卡、`filtered` 一手标记） |
 | Agent 笔记清单卡点击不跳 / 行上显示正文碎片 / 保存知识库带 `[[el:]]` 记号 | [english/资源清单卡笔记源.md](./english/资源清单卡笔记源.md)（notes 源三短路 + 跳转接力）· [english/知识库保存剥离锚点.md](./english/知识库保存剥离锚点.md)（剥锚点压空行） |
 | 短决策 / 整类筛选走哪个模型与 Key（decide 档出口、关思考）            | [english/决策改用千问.md](./english/决策改用千问.md)（decide 档整档切硅基 `Qwen/Qwen3.6-35B-A3B`，OCR 仍固定智谱视觉）                                                          |
@@ -326,6 +332,10 @@
 | 单词包 / 经典句数量留空默认生成多少 | [english/英语学习计数可选.md](./english/英语学习计数可选.md)（留空默认 100：ENGLISH_PACK_GENERATION_DEFAULT / PACK_COUNT_DEFAULT） |
 | 英语 Agent / 词包生成反复联网后「生成失败」/ GRAPH_RECURSION_LIMIT | [english/英语Agent联网次数封顶.md](./english/英语Agent联网次数封顶.md)（联网硬顶 3 + 中间件 + recursionLimit） |
 | Agent 回答侧栏数据靠猜 / 想让它直接列词库、收藏、日推 | [english/英语Agent侧栏融合.md](./english/英语Agent侧栏融合.md)（同一 Service 两扇门 + 信封剥 userId + 确认条直提交 + 整类一次提案 + domainMutation 刷新左侧）。工具摘录见 [english/英语Agent领域工具.md](./english/英语Agent领域工具.md) |
+| 自选阅读工具已成功但底栏无确认条 / ToolMessage 丢 ui | [english/确认条明文挂出.md](./english/确认条明文挂出.md)（`elToolOutputForWire` + 轮末明文挂条 + `parseElProposalUi`） |
+| 「阅读资源…带词汇」被当成词书、无自选确认条 | [english/阅读优先词书.md](./english/阅读优先词书.md)（reading 优先于 pack） |
+| 「加上语法」仍停在附词汇 / 假承诺语法在正文 | [english/自选侧重分维.md](./english/自选侧重分维.md)（分维 + `stripFalseGrammarHangClaims`） |
+| 取消确认条数字与气泡对不上 / 旧条粘住 | [english/收藏取消确认条.md](./english/收藏取消确认条.md)（同源摘要 + dismiss + send 清条） |
 | 英语学习 Agent 怎么测、怎样算通过 | [english/英语Agent测试验收.md](./english/英语Agent测试验收.md)（功能测试清单 + 必须通过 / 应当通过） |
 | Agent 说「已生成单词卡」但界面没卡 / 整库问法不出卡或重复出卡 | [english/整库问法稳定出卡.md](./english/整库问法稳定出卡.md)（listIntent + matchLibraries + inventoryCardDecision + inventoryFallback 兜底） |
 | Agent 大列表刷屏 / 清单卡片过期想重取 / 触顶被截断想继续 | [english/Agent大结果旁路展示.md](./english/Agent大结果旁路展示.md)（spill 旁路卡片 + elResourceList SSE + el_resources 快照 + finish 事件触顶继续） |
@@ -333,6 +343,13 @@
 | 分类卡挂出后 Agent 停下不再续答 / 整类收藏一次只收了一张卡 / 语句收藏量词写「个」 | [english/筛选卡续答与整类收藏.md](./english/筛选卡续答与整类收藏.md)（FILTER_SHOWN_MARK + filtered 角标 + pickFavoriteCards 多卡 + proposalReceipt contentKind） |
 | 切走对话仍看到旧确认条 / 回执落到错的会话 / 提交中状态跨会话串台 | [english/确认条按会话隔离.md](./english/确认条按会话隔离.md)（EnglishSessionRuntime 下沉 pendingProposal + store getter 按 activeSessionId 代理） |
 | 对话里让 Agent 生成每日阅读没反应 / 用的档位不对 | [english/每日阅读Agent自选生成.md](./english/每日阅读Agent自选生成.md)（parseReadingOverride 原话解析 + resolveAgentManual 以已保存档为底 + generate_manual/gen_status） |
+| 对话里改口「改成三题 / 不要语法」不生效 / 旧确认条还能点 / 取消后草稿残留 | [english/自选阅读多轮改稿草稿.md](./english/自选阅读多轮改稿草稿.md)（ReadingManualDraft 槽位草稿 + anchorReadingDelta 规则锚定 + discard 旧提案 + 取消清空 + 意图锁定） |
+| 英语 Agent 滚动悬浮按钮与输入框右缘不对齐 / 宽屏下错位 | [english/英语Agent悬浮按钮对齐.md](./english/英语Agent悬浮按钮对齐.md)（ScrollFab className 逃生口 + 边距提到 max-w 外侧 + right-0） |
+| Agent 确认自选生成后没有任何进度 / 离开页面看不到完成 / 任务卡一直准备中 | [english/Agent自选生成完成回执.md](./english/Agent自选生成完成回执.md)（startConfirmedReading 返回真实 runId + agentSessionId 绑定 + 完成注记带篇目内链 + manualRunStatus 五态对账含 failed）、[english/Agent自选生成任务卡.md](./english/Agent自选生成任务卡.md)（2.5s 轮询任务卡 + idleStreak 容错 + 完成 Toast 去重） |
+| Agent 确认生成词书/语句后没有进度 / 找不到刚生成的结果 | [english/词书语句生成任务卡.md](./english/词书语句生成任务卡.md)（预分配 streamId + stream/busy 对账 + 完成「打开结果」） |
+| Agent 生成完成后任务卡收起 / 刷新页面，找不到本次生成的结果入口 | [english/Agent生成结果持久化.md](./english/Agent生成结果持久化.md)（`gen_results` 账本持久化 + `GenResultsFab` 角入口恢复 + 关条/发新消息不丢旧轮入账） |
+| Agent 确认生成后冒出「已开始生成」多余气泡 / 生成类回执行为异常 | [english/生成确认去会话注记.md](./english/生成确认去会话注记.md)（pack/reading 不再插开始注记、messageId/content 改可选 + 仅 if(messageId) 加气泡） |
+| 「关于商务英语的 20 个经典语句」抽不出主题 / 条数回退 100 | [english/语句主题与数量解析.md](./english/语句主题与数量解析.md)（CLASSIC_TOPIC 句式增补 + countNear 识别「N 个语句」） |
 | 听书切句落后听感 / 首句尾音到下句高亮滞后 / rAF 进度轮询 | [ebook/EPUB听书节奏引导影响.md](./ebook/EPUB听书节奏引导影响.md)（`CLOUD_CADENCE_LEAD_SEC=0.35` + `requestAnimationFrame` + `onPlaybackProgress` + kick ≥0.8 提前切句） |
 | 插件加载失败只能重试 / 想离开当前页或查接入文档 | [app/插件宿主错误处理.md](./plugins/插件宿主错误处理.md)（错误卡片新增「返回首页」「插件开发指南」按钮） |
 | 首页色块/按钮饱和度过高 / 滚动 FAB 圆形过大 / 下拉菜单内边距 | [ui/UI色调打磨.md](./ui/UI色调打磨.md)（`HUE_STYLES` 透明度 + `Button` variant + `ScrollFab` 尺寸 + `DropdownMenuContent` 内边距） |

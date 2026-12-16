@@ -274,6 +274,11 @@ export const UPDATE_INFO_BULLETS_EN: Record<
 		description:
 			'Further fixes a brief white flash seen when entering or switching to untrusted plugin pages in dark theme — during the handshake phase the iframe used to flash the browser default white background. The plugin container now paints the host theme background first, then seamlessly hands off once the plugin is ready, eliminating the white flash entirely.',
 	},
+	's3-25': {
+		title: 'Plugin registry editor gains conflict detection',
+		description:
+			'When editing the plugin registry, the editor now detects duplicate ids, duplicate route paths, duplicate popout labels, and remote-name conflicts in real time, showing the exact reason at the bottom. Save and icon-upload actions are disabled while conflicts exist and re-enable once fixed. The field-help panel now covers all sub-fields and permission meanings, with unique fields (id, routePath, popout.path, popout.label) marked as "unique".',
+	},
 	's4-1': {
 		title: 'Streaming chat (SSE)',
 		description:
@@ -1721,8 +1726,72 @@ export const UPDATE_INFO_BULLETS_EN: Record<
                 description:
                         'Choosing "manual import" for annotations in a sentence library or pack no longer pops up a blank file picker directly. Instead, a dialog opens first: it contains a one-click copyable generation prompt that specifies the output JSON format, the rules for part of speech / IPA / Chinese gloss, the 10 allowed constituent values, and two full examples — copy it into any model to produce an importable annotation file. The dialog supports clicking to pick a file or dragging a .json file in; choosing or dropping a non-JSON file warns that the file type is not accepted. A successful copy shows a "copied" feedback for about a second before reverting; the dialog cannot be closed while an import is in progress.',
         },
-
-        's25-1': {
+	's24-147': {
+		title: 'One-shot prompt for manual reading & dialogue subjects',
+		description:
+			'On Generate Resources, the manual profile can include a prompt used only for this run (not saved; cleared when you generate). Non-empty prompts drive the passage brief; empty still uses themes. In Agent chat, uttered subjects (e.g. “about Nüwa”) become this-run prompts; only “主题：/主题为” without a subject changes themes. Level tags like “秋天的C1” are not swallowed into the prompt.',
+	},
+	's24-148': {
+		title: 'Multi-turn edits to a manual reading plan',
+		description:
+			'While asking the Agent to generate a daily reading, you can now keep refining the plan: “make it 3 questions”, “no grammar”, “switch to autumn”, or “short, no web search” only change the items you mention, and everything else stays from the previous turn instead of falling back to your saved settings. The confirmation card updates as you revise, and the old card is invalidated so you cannot confirm a stale plan by mistake. The receipt marks each item as coming from this turn’s words or from saved settings. Say “cancel” to clear the plan, or confirm to start generating—the plan is cleared automatically once generation begins.',
+	},
+	's24-149': {
+		title: 'Adding grammar no longer drops attached vocab',
+		description:
+			'If you first ask for attached vocabulary and then say “add grammar on top of the attached vocab,” the confirmation card and receipt become “vocab + grammar” instead of staying vocab-only. When the receipt is still not grammar-focused, the assistant also no longer falsely promises that grammar will be explained in the passage body.',
+	},
+	's24-150': {
+		title: 'Reading resources with vocab still use reading confirm',
+		description:
+			'When you ask the Agent to “generate an English reading resource…with vocabulary”, it now routes to custom daily reading and shows a reading confirmation card—not a vocab pack. Plain “generate a word pack” requests are unchanged.',
+	},
+	's24-151': {
+		title: 'Manual reading confirm bar appears more reliably',
+		description:
+			'After you ask the Agent for a manual daily reading, the bottom bar should show “Confirm start manual generation” instead of a successful tool call with an empty bar. If items are already favorited or you send a new message, the old bar is cleared.',
+	},
+	's24-152': {
+		title: 'Favorite / unfavorite confirm counts stay in sync',
+		description:
+			'Bubble text counts match the bottom confirm bar; already-favorited lists dismiss the old bar; sending a new message clears the previous bar; category cancel no longer opens a mismatched filter card.',
+	},
+	's24-153': {
+		title: 'Progress and completion receipts for Agent custom reading',
+		description:
+			'After you confirm a custom reading in the English learning Agent, a task card appears above the composer and shows the current stage (searching sources, writing, adding glossary). When done, it says the custom reading is ready and offers Open reading. A completion note with a clickable passage link is also added to the current conversation, so you can still see and open the result after leaving the page. The card only shows progress—dismissing it does not stop background generation; if it says the progress feed failed, generation continues and you can check the daily reading list later. If generation fails, the card says so instead of spinning forever.',
+	},
+	's24-154': {
+		title: 'Progress card for vocab packs and classic sentences',
+		description:
+			'After you confirm a vocab pack or classic sentence generation in the English learning Agent, a “Generating materials” task card appears above the composer. When done, it says the materials are ready and offers Open result, which opens the generated content page. Dismissing the card does not stop background generation. Also, requests like “20 classic sentences about business English” or “20 sentences related to 「daily spoken English」” now resolve the topic and count correctly instead of falling back to the default 100.',
+	},
+	's24-155': {
+		title: 'Finished-generation corner entry survives refresh',
+		description:
+			'After you finish a custom reading, vocabulary pack, or classic sentence generation in the English learning Agent, the result is recorded under “Finished this session”: a small badge with a count appears at the bottom-right of the composer; open it to see everything generated in this session and jump straight to any item. The bottom task card auto-dismisses about 10 seconds after completion, and also dismisses when you tap Open reading / Open result or send a new message—but the corner entry stays, and it survives a page refresh or reopening the same session. Dismissing the card mid-generation or sending a new message only hides the progress bar; the background run still lands on the list when it finishes, so nothing is lost.',
+	},
+	's24-156': {
+		title: 'No more redundant “Started generating” bubbles',
+		description:
+			'When you confirm a vocabulary pack, classic sentence, or custom reading generation in the English learning Agent, the assistant no longer posts a “Started generating” message into the conversation. Progress is shown in the bottom task card and results live in the “Finished this session” corner entry at the bottom-right, keeping the chat clean. Confirmations for write actions (favorites, mistake book) still show a receipt message, and the “custom reading finished” notice on reading completion is unchanged.',
+	},
+	's24-157': {
+		title: 'Daily reading backfill sentence translations and aligned sentence boundaries',
+		description:
+			'Per-sentence Chinese on the daily reading detail page requires the translation count to match the English sentence count exactly; if it does not match, the block is dropped and nothing is shown. Previously, older articles had no sentence translations and the backend used different sentence-splitting rules than the frontend player, so many articles never showed per-sentence Chinese. The backend now uses the same splitting rules as the frontend. During generation, if the Chinese passage cannot be split into a matching-length list, the model is called to fill in one translation per numbered English sentence, with strict length validation. When you open an older article that still lacks translations, they are filled in silently in the background and written back; on success the per-sentence Chinese toggle appears naturally. If any step cannot align, it simply degrades to no translations—never showing mismatched Chinese, and never affecting the main text.',
+	},
+	's24-158': {
+		title: 'Collect words from collected passages',
+		description:
+			'Select a word in a collected passage or tap the word bubble to save it into your personal vocabulary book. The same word from multiple passages is merged into one entry with all sources recorded; tapping again only removes it from the current passage. A new Words entry in the collect header opens a list containing only collected words, with no passage filter, and the search box now expands from a button in the top-right. The page supports cursor pagination, editing the Chinese gloss, deletion, and exporting JSON or Word filtered by the current search. Collected words also integrate with word details—view definitions, lists, and imports.',
+	},
+	's24-159': {
+		title: 'Faster and more stable word detail lists',
+		description:
+			'Word detail lists now use a database materialized table instead of in-memory caching, so large libraries no longer stall when opening the list. Closing a detail drawer keeps the list in place instead of reloading from the first page. Collected words can also view detail lists and imports, matching the experience of library and daily-reading words.',
+	},
+	's25-1': {
 		title: 'E-book bookshelf',
 		description:
 			'New Bookshelf entry in the sidebar (/ebook). Signed-in users can manage EPUB/PDF: cards show title, format, and progress; open to read or remove with confirmation.',

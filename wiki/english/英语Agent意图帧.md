@@ -5,6 +5,7 @@
 > - [Agent复合意图通用化.md](./Agent复合意图通用化.md)：M0 旁路补丁与 IntentFrame 的规划来源。
 > - [关于类收藏筛选卡.md](./关于类收藏筛选卡.md)：与本轮同批落地的收藏侧修复，`ensureFilterThenPropose` 计划步在那里展开。
 > - [筛选卡续答与整类收藏.md](./筛选卡续答与整类收藏.md)：`shouldFilterContinue` / `favoriteSet` 的前序实现。
+> - 后继更新（2026-12-10）：[自选阅读多轮改稿草稿.md](./自选阅读多轮改稿草稿.md)——IntentFrame 判完后，英语学习模式下的自选阅读改口句会被**强制锁定** `intent=reading_generate`（需服务端存在草稿）；`isReadingGenerateAsk` / `isPackGenerateAsk` 的篇幅词判定也随本轮调整，本文引用的旧版函数以该专题为准。
 
 ## 1. 背景与目标
 

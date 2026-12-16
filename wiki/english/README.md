@@ -47,7 +47,11 @@
 | [资源清单卡笔记源.md](./资源清单卡笔记源.md) | **清单卡接入学习笔记源（当前生效）**：`speakOf`/`rowOf` 加 `source` 参对 notes 短路（不朗读、只亮标题）、`hrefOf` 加 notes 分支、`openItem` 写 `dnhyxc_ln_popout_note_id` 再跳转（插件 `consumeInitialNoteId` 接力打开编辑）、`ListRow` 透传 + `filteredRows` 同口径（含改动前/后对比与逐行注释） |
 | [知识库保存剥离锚点.md](./知识库保存剥离锚点.md) | **保存到知识库剥 `[[el:]]` 锚点（当前生效）**：`onSaveToKnowledge` 取正文改「剥锚点 → 压空行 → trim」三步，清单卡记号不再进知识库编辑器（含改动前/后对比与逐行注释） |
 | [整库问法稳定出卡.md](./整库问法稳定出卡.md) | **整库问法三板斧（当前生效）**：`listIntent` 识别 + `matchLibraries` 唯一库锁定 + `inventoryCardDecision` 挂卡判定、`shownLibraryIds` 去重防重复出卡、`inventoryFallback` 流末兜底补卡、`missingNoteCard` 笔记卡补挂、`loadCatalog` 目录装载（含改动前/后对比与逐行注释） |
+| [收藏取消确认条.md](./收藏取消确认条.md) | **收藏/取消确认条数字同源与粘条清理（当前生效）**：`favoriteReplyText`+`mergeElAssistantText` 正文与确认条同源；已在收藏 `discard`+`dismiss_proposal`；`sendMessage` 清 `pendingProposal`；cancel 时 `categoryAsk=false`；`categoryPresentStamp` 防轮末重分类（含改动前/后对比与逐行注释） |
 | [确认条按会话隔离.md](./确认条按会话隔离.md) | **确认条 per-session（当前生效）**：`pendingProposal` / `proposalCommitting` 从 store 全局字段下沉到 `EnglishSessionRuntime` + `blankSessionRuntime()` 工厂，store 改同名 getter 按 `activeSessionId` 代理，`commitProposal` 入口固定发起会话 `st`（回执与失败恢复不串台），SSE `onTool` 提案写会话 runtime，`useEnglishAgentPendingProposal` 返回类型复用导出的 `ElPendingProposal`（含改动前/后对比与逐行注释） |
+| [确认条明文挂出.md](./确认条明文挂出.md) | **确认条明文挂出（当前生效）**：`elToolOutputForWire` 把 ToolMessage/`kwargs.content` 收成明文信封；`on_tool_end` 推 wired；自选阅读轮末再挂明文 `confirm_proposal`（不依赖 Redis peek）；前端 `parseElProposalUi` 解 kwargs + `dismiss_proposal`；send 清 pending（含问题→解决、改动前/后对比与逐行注释） |
+| [阅读优先词书.md](./阅读优先词书.md) | **阅读优先于词书（当前生效）**：「英文/英语阅读资源…带词汇」不再被 `pack` 抢走；`isPackGenerateAsk` 让位 `isReadingGenerateAsk`，legacy / IntentFrame 均 reading 优先（含问题→解决、改动前/后对比与逐行注释） |
+| [自选侧重分维.md](./自选侧重分维.md) | **自选侧重分维（当前生效）**：`vocabWant`/`grammarWant` + `applyFocusDelta`；「加上语法」只开语法维、继承附词汇；`stripFalseGrammarHangClaims` 剥假承诺（含问题→解决、改动前/后对比与逐行注释）；规划见 [ideas/english/自选侧重增量.md](../ideas/english/自选侧重增量.md) |
 | [决策改用千问.md](./决策改用千问.md) | **短决策整档切硅基千问**：`decide` 档凭证从智谱 `GLM_*` 换为平台 `SILICONFLOW_*` + 固定 `Qwen/Qwen3.6-35B-A3B`；`DECIDE_MODEL_NAME` 上移 create-llm、`DECIDE_JSON_KWARGS` 关思考 + JSON 外壳、`decideLlmOptions` 支持传入 `maxTokens`；OCR 仍固定智谱视觉，两者都不读设置页、不跟会员对话模型（含改动前/后对比与逐行注释） |
 | [筛选卡续答与整类收藏.md](./筛选卡续答与整类收藏.md) | **筛选卡续答与整类收藏（当前生效）**：`brakeAfterModel` 识别 `filter_shown` 回执标记并按场景区分收尾话术（筛选「筛选卡片已经列出。」/ 提案话术不变）、图步上限 ×2→×5；`ElListSurface` 扩 5 字段 + 新增 `PriorLibraryCard` 与 `shouldFilterContinue`（模型停手后服务端续查、沿用上一本）；`ElResourceListPayload` 新增 `filtered`/`categoryLabels`/`fromPrior`、`inventoryFallback` 跳过带入卡；`pickFavoriteCards` 多卡正序收集 + 收尾三级取卡（本轮 → 外溢 → 历史快照 `artifactId` 补拉）；`proposalReceipt` 第 6 参 `contentKind` 中文语句收藏量词「条」；prompt 补两条 classify 工具说明与语句整类规则；前端 `ElResourceBlock.filtered` + SSE 透传 + `isLiveLibrary` 对筛选卡不走整库直连（角标修复）+ 行内音标词性拼接（含改动前/后对比与逐行注释） |
 | [语境意图总路由.md](./语境意图总路由.md) | **语境意图总路由（当前生效）**：`resolveEnglishIntent` 固定优先级合成分域谓词；`ElListSurface.intent` + `bindIntent`；筛选续查 / `pickLibraries` 只认 `category_filter`；生成/查询不再误继承旧库（含改动前/后对比与逐行注释） |
@@ -92,11 +96,14 @@
 | [学习页扩展点.md](./学习页扩展点.md) | **学习页插件挂载当前主文档**：词卡 / 语句卡操作、资源库顶栏与库卡操作、收藏 / 错题 / 复习工具栏、每日阅读篇目操作统一接入 `HostPoint`；页面上下文白名单、抽屉覆盖与让位、冷启动载荷保留及每日阅读交互元素拆分 |
 | [单词详解缓存与抽屉.md](./单词详解缓存与抽屉.md) | **单词详解（当前生效）**：三级优先级（重新生成 > 手动导入 > 全站缓存）+ `peek=1` 只读 + 重新生成写 regen 表 + 停止生成（`createVocabRuns` + `AbortController` 断开上游 HTTP + Redis 停止标记）+ inflight / Redis NX 锁只生成一次；当前前端由通用 `HostPoint`、`points/session.ts` 与 `modules:point` 承接卡片入口、抽屉会话和插件桥，历史专属会话实现见文内迁移说明 |
 | [详解抽屉瞬时让位.md](./详解抽屉瞬时让位.md) | **列表 / 导入点开详解不闪**：下层面板同一帧透明并停掉动画，详解不滑入、遮罩不从 0 淡入；关掉详解后列表和导入停在原位 |
+| [插件Portal作用域固定.md](./插件Portal作用域固定.md) | **抽屉 Portal 固定挂自己的 scope（2026-12-14）**：`ensurePluginPortalScope` 拆分出「只建容器不认领」；让位时不认领不清理，避免列表被挪进详解层整棵卸载；`Drawer`/`Sheet` 新增 `container` 透传（含改动前/后对比与逐行注释） |
 | [单词详解列表.md](./单词详解列表.md) | **详解词列表（当前生效）**：词库绑定（`libraryId` 必填）+ 三源合并 + Redis 有序集合 + 哈希缓存（epoch 失效）+ 游标分页（`updatedAt\|lemma`，每页 50）+ lemma 列与回填迁移；资源库顶栏入口、列表与详解抽屉覆盖 / 揭开、`publishSignal('stats')` 顶栏统计 |
 | [手动导入单词详解.md](./手动导入单词详解.md) | **手动导入详解（当前生效）**：词库卡片 `library-card-action` 入口 + 词库 `import-drawer` 扩展点 + `GET/POST/DELETE vocab-detail/import` + 手动详解表（`UNIQUE(user_id, lemma)`）+ 白名单校验 + `parseVocabDetail` 严格校验 + 幂等 upsert |
 | [单词详解插件面板.md](./单词详解插件面板.md) | **单词详解远程插件（面板侧，当前生效）**：`VocabDetail` expose、`api.modules.point` 裁剪桥、扩展点快照订阅、版本优先级切换（导入 / 原生成 / 新生成）、peek 后生成、同词在途复用、停止生成与重新生成、逐段朗读竞态、列表来源整页 Loading（含全量源码与逐行注释） |
 | [单词详解列表插件.md](./单词详解列表插件.md) | **单词详解列表远程插件（当前生效）**：`VocabDetailList` expose、词库绑定与切库重置、游标分页 + 代际防串页、IntersectionObserver 触底、`publishSignal('stats')` 统计回报、点词经 `openCard` 命令打开详解与 Toast 兜底（含全量源码与逐行注释） |
 | [单词详解导入插件.md](./单词详解导入插件.md) | **手动导入详解远程插件（当前生效）**：`VocabDetailImport` expose、提示词复制、宿主 `pickJsonFile` 命令优先（返回 `null` 即取消，不再回退隐藏 input；仅缺少 point 命令时才兜底）、2000 条上限、导入结果分组统计、已导入词分页列表、清空导入（含全量源码与逐行注释） |
+| [单词详解列表SQL重构.md](./单词详解列表SQL重构.md) | **详解列表 SQL 物化表重构（2026-12-14）**：Redis Zset+Hash 改为 `english_vocab_detail_list` 表（PK=user_id+scope+lemma）；`pageDetailList` 原生 SQL 游标分页、`winnerOf` 三源胜出（regen>manual>generated）、`syncUserLemma`/`syncGlobalLemma`/`syncScopeWord` 写入同步；`scope=collect` 新增；`vocab-detail.service.ts` 删 534 行（含改动前/后对比与逐行注释） |
+| [插件单词库命令通用化.md](./插件单词库命令通用化.md) | **单词库命令按点编译（2026-12-14）**：`openDetailList`/`openDetailImport` 从每日阅读文章点独有改为所有英语学习点（`pointNeedsWordBank`）；`bankScope` 校验 scope、`libraryPlugin` 按槽找插件、`openWordBank` 通用打开；`exportWords` 删除、导出下沉到插件（含改动前/后对比与逐行注释） |
 | [英语收藏DOCX导出.md](./英语收藏DOCX导出.md) | 导出 DOCX |
 | [单词库导出.md](./单词库导出.md) | **单词库 JSON 导出**：`Export.tsx` 导出按钮 + `exportVocabulary.ts` 分页拉取（库 1000/页、历史 200/页、最多 40 页）+ `saveFileWithPicker` JSON |
 | [词库整库DOCX导出.md](./词库整库DOCX导出.md) | **词库 / 语句库整库 DOCX 导出**：后端分页装载 + 复用收藏 Builder（单词硬顶 12000 / 语句 6000）；前端 Export 按钮升级为下拉菜单（JSON / Word），大库超时 3 分钟 |
@@ -137,9 +144,19 @@
 | 文档 | 说明 |
 |------|------|
 | [生词接入解析.md](./生词接入解析.md) | **生词页打开单词解析（当前生效）**：篇目点增加详情 / 列表 / 导入命令；列表与导入用 `scope=dailyReading`，允许集是当前用户生词 `word_key`，Redis 与词库列表分开 |
-| [生词按条件导出.md](./生词按条件导出.md) | **按当前篇目和搜索导出（当前生效）**：JSON 与 Word 共用列表筛选并一次取出全部命中；空结果只提示；文件名用选中篇目的中文标题 |
+| [生词按条件导出.md](./生词按条件导出.md) | **按当前篇目和搜索导出（当前生效）**：JSON 与 Word 共用列表筛选并一次取出全部命中；空结果只提示；文件名用选中篇目的中文标题；**2026-12-14 起导出下沉到插件**（`daily-reading-words/export.ts` 直连后端 + Host `downloadBlob`，不再走 `exportWords` 命令） |
 | [生词解析叠层.md](./生词解析叠层.md) | **从列表或导入进详情时下层只隐藏（当前生效）**：事件当刻读词卡槽，拒绝关闭；离开英语学习时忽略已解绑的停止朗读 |
-| [每日阅读Agent自选生成.md](./每日阅读Agent自选生成.md) | **Agent 对话自选生成（当前生效）**：`parseReadingOverride` 原话解析（位置感知 + 否定排除 + 后说为准，点名的键才覆盖）、`resolveAgentManual` 以已保存档为底不写回设置、`peekManualRun` 只读防重、`el_daily_reading` 新增 `generate_manual`/`gen_status`、`manualReceipt` 回执告知本次实际档位（含改动前/后对比与逐行注释） |
+| [自选生成提示词.md](./自选生成提示词.md) | **自选一次性提示词（当前生效）**：设置页本地 `prompt` 不落库、点生成清空；`ChatTextArea`（无底栏、换行滚底、`tabIndent`）；`openManual`→`resolveSubject`/`askModel(brief)`；定时档无 `auto_prompt` |
+| [Agent原话提示词.md](./Agent原话提示词.md) | **Agent 原话题材作提示词（当前生效）**：`takeSubjectBrief`；仅无题材时「主题：/主题为」；同句题材优先；提案/`startConfirmedReading` 传 `prompt`；难度尾巴不进简报 |
+| [每日阅读Agent自选生成.md](./每日阅读Agent自选生成.md) | **Agent 对话自选生成（基线）**：`parseReadingOverride` 原话解析（位置感知 + 否定排除 + 后说为准，点名的键才覆盖）、`resolveAgentManual` 以已保存档为底不写回设置、`peekManualRun` 只读防重、`el_daily_reading` 新增 `generate_manual`/`gen_status`、`manualReceipt` 回执告知本次实际档位（含改动前/后对比与逐行注释）；多轮改稿以 [自选阅读多轮改稿草稿.md](./自选阅读多轮改稿草稿.md) 为准 |
+| [自选阅读多轮改稿草稿.md](./自选阅读多轮改稿草稿.md) | **自选阅读多轮改稿草稿 DST（当前生效）**：`ReadingManualDraft` 槽位草稿 + `ReadingSlotDelta` 增量、`anchorReadingDelta` 规则锚定 + `decide` 多轮补全、`applyDelta`/`mergeDeltas` 合并、`formatManualReceipt` 逐字段来源回执、`ReadingManualDraftStore` 30 分钟缓存、`ElProposalStore.discard` 换新提案、取消语义、`isReadingManualPatch` 意图锁定与篇幅词路由调整（含完整带逐行注释代码、架构/时序/状态图） |
+| [Agent自选生成完成回执.md](./Agent自选生成完成回执.md) | **Agent 自选生成完成回执与状态对账（后端，当前生效）**：`ManualRun.agentSessionId` 绑定、`setAgentReadingCompleteHandler` 解耦回调、`onAgentReadingComplete` 写会话注记、`startConfirmedReading` 返回真实 `runId`/`null`、`manualRunStatus` 五态对账、`GET daily-readings/manual/run`、`pauseManual` 的 ready/pending/其余分流与 `reading.waiting` 帧、完成注记带篇目内链、`failed` 终态（含改动前/后对比与逐行注释） |
+| [Agent自选生成任务卡.md](./Agent自选生成任务卡.md) | **Agent 自选生成任务卡（前端，当前生效）**：`EnglishManualJob` 按会话隔离、2.5s 轮询 `manual/run`、`idleStreak` 36 次容错、完成 Toast 按 runId 去重、`pullManualCompleteNotes` 合并后端注记、`ManualJobCard` 阶段展示与「打开阅读」、失败态即时转 error（不再是无限转圈）、确认条 40px 链接式按钮与确认/取消换位、中英文案（含完整带逐行注释代码与轮询时序/容错图） |
+| [词书语句生成任务卡.md](./词书语句生成任务卡.md) | **词书/语句生成任务卡（当前生效）**：`startConfirmedPack` 预分配 `vocabStreamId`/`classicStreamId` 并先 register、`commitProposal` 随确认响应下发两个 id、`GET english-learning/stream/busy` 布尔对账、`EnglishPackJob` 按会话隔离、`beginWatchPackComplete` 的 sawBusy/idleStreak 完成判定、完成后「打开结果」跳流式结果页、与阅读卡并存（含改动前/后对比与逐行注释、时序/判定图） |
+| [Agent生成结果持久化.md](./Agent生成结果持久化.md) | **Agent 会话生成结果持久化（当前生效）**：`english_agent_sessions.gen_results` JSON 列存本会话已完成生成（`id/kind/title/href/finishedAt`，40 条上限）、`POST session/gen-results` 覆盖写库（未登录静默 `success:false`）、`getSessionDetail` 返回并 `sanitize`、`commitProposal` 回传 `subject/vocabSubject/classicSubject` 入账标题；前端 `genResults` 账本与任务卡解耦（终态约 10s 自动收条、关条/发新消息不丢入口）、`normalizeGenResults` hydrate 恢复、`GenResultsFab` 右下角角入口、旧轮监视不 abort 跑完仍入账（含完整带逐行注释代码、架构/时序/流程/状态图与改动前/后对比） |
+| [生成确认去会话注记.md](./生成确认去会话注记.md) | **生成确认去会话注记（当前生效）**：`domain-tools` 与 `commitProposal` 的 pack/reading 分支去掉「已开始生成 / 已开始自选生成」助手注记（不再 `insertAssistantNote`、不再返回 `messageId`/`content`，二者改可选）；前端成功判定放宽为「有 data」、`proposalReceiptText` 删生成类兜底文案、仅 `if(messageId)` 才追加回执气泡；收藏/错题等写入类回执不变（含改动前/后对比、逐行注释、分流时序图） |
+| [语句主题与数量解析.md](./语句主题与数量解析.md) | **语句主题与数量解析（当前生效）**：`CLASSIC_TOPIC` 增补「关于「主题」相关的 N 个语句」「关于主题的 N 个经典语句」「主题 N 个语句」等句式、`countNear` 优先识别「N 个/条 + 语句」、`askTrusted` 双重校验、新增 `pack-ask.selfcheck.ts` 样例自检（含改动前/后对比与逐行注释） |
+| [自选侧重分维.md](./自选侧重分维.md) | **自选侧重词汇/语法分维（当前生效）**：补丁句「加上语法」只开 `grammarWant`，`applyFocusDelta` 相对草稿 `resolveFocus`；`mergeDeltas` 次要带分维丢掉主侧弱终态；`stripFalseGrammarHangClaims` + `readingFocus` 剥「语法在正文」假承诺（含改动前/后对比与逐行注释） |
 | [点词弹层复制按钮.md](./点词弹层复制按钮.md) | **点词弹层复制按钮（当前生效）**：`WordLine` 新增可选 `copy` 属性（默认关闭，文末单词列表不受影响）、复制后对勾反馈 1 秒自动复原、卸载清理定时器、复用既有 `copyToClipboard` 与 `common.copy/copied` 词条（含改动前/后对比与逐行注释） |
 | [点词悬浮指针化.md](./点词悬浮指针化.md) | **点词悬浮指针化（当前生效）**：`GlossSentence` 新增 `hoverKey` 状态，词按钮 `onPointerEnter/Leave`（函数式更新只清自己）+ 整句 `onPointerLeave` 兜底，高亮由 `hoverKey === key` 计算并保留 `open` 优先级，替代 ScrollArea / 两端对齐正文里易粘住的 CSS `:hover`（含改动前/后对比与逐行注释） |
 | [学习助手首屏文案精简.md](./学习助手首屏文案精简.md) | **助手首屏文案精简（当前生效）**：`englishLearning.intro` 中英同步压缩（中文 96→57 字、英文 60→30 词），删去左侧七类内容罗列，保留「能问什么 / 能帮什么 / 收藏与错题先确认 / 快捷意图随下次发送」四个信息点；仅改值不改键（含改动前/后对比与逐行注释） |
@@ -158,6 +175,7 @@
 | [每日阅读前端.md](./每日阅读前端.md) | **前端主稿**：列表（系统日推 / 手动双 origin + 生成轮询 + 触底加载）、详情（逐词释义 Popover + 整篇朗读 + 理解题）、生成资源页（双档位设置 + 手动生成 / 停止）、侧栏入口、面包屑、PracticePageShell footer 插槽（含改动前/后对比与逐行注释）；生成控制已于 2026-10-19 流式化，见首条 |
 | [整篇朗读分段重试.md](./整篇朗读分段重试.md) | **整篇朗读分段与容错**：首句领读 + 按空行段落合成（`leadThenParagraphs`）、单段 400ms 重试一次、`CloudTtsSegmentError` 断点本机续播、`daily_reading_<id>` 缓存域（含改动前/后对比与逐行注释） |
 | [每日阅读逐句播放.md](./每日阅读逐句播放.md) | **逐句播放（当前生效，取代上一条的朗读策略）**：后端 `pickSentenceZh` 中英句数全等才产出 `extras.sentenceZh`、`withSentenceZh` 两处落库挂句译；前端 `playSentences.ts` 句模型与 TTS cadence 同源切句、`playSentenceCount`/`alignBodyZhHeuristic` 条数校验兜底；详情页 `PlayStatus` 三态 + 播放世代、`startArticlePlay`/`togglePlay`、`data-si` 跟随滚动、`PlaySentenceRun` 当前句译文；`cloudSingleUtterance` 换取句级进度；`pausePlaybackSoft`/`resumePlaybackSoft` 软暂停续播与 MediaSession 锁修复；顶栏「逐句中文」开关与 `DailyPlayIconButton` 四态图标（含改动前/后对比与逐行注释） |
+| [每日阅读句译补齐.md](./每日阅读句译补齐.md) | **句译补齐（播放句界对齐 + 存量按需 LLM 补齐，2026-12-12）**：后端新增 `reading-play-sentences.ts`（搬前端 `stripMarkdownForTts`/`buildSentenceOffsetSpans` 同规则），`pickSentenceZh` 改用 `playAlignedSentences` 切句；`withSentenceZh` 两阶段（bodyZh 对齐 → `fillSentenceZh` LLM 等长 JSON，`parseSentenceZhList` 严格校验）；`ensureSentenceZh` 存量篇打开详情补齐写回 + `sentenceZhInflight` 单进程去重；前端 `Detail.tsx` 静默触发、采纳前二次校验长度（含改动前/后对比与逐行注释） |
 | [每日阅读选区朗读与全文播放统一.md](./每日阅读选区朗读与全文播放统一.md) | **选区朗读与全文播放统一（当前生效）**：详情页全文朗读从 `playPreferred` 暂停/继续迁移到共用选区朗读条（`useAssistantSelectionSpeak` + `speakSource`，只开/停），句高亮由 `onSentenceIndex` 回调驱动；正文挂 `useSelectionContextMenu` 选区右键菜单（朗读/复制），`PositionedQuickMenu` 改 `modal={false}` + Range 写回保住选区高亮；`GlossSentence` 改 `PopoverAnchor` 支持跨词拖选；`ArticleHeader` 去 `paused`、`DailyPlayIconButton` 停止图标改 `SquareStop`（含改动前/后对比与逐行注释） |
 
 ## 经典句看中写与标注
@@ -184,9 +202,14 @@
 | [侧栏卡片拖拽排序.md](./侧栏卡片拖拽排序.md) | **侧栏卡片拖拽排序（当前生效）**：12 张卡片经标题手柄按账号交换排序；自定义双列碰撞与交换策略、X/Y 边界与滚动锁、乐观保存/失败回滚、登录水合/切号清空、每用户一行 JSON 与服务端归一化；含全部实质改动前后对比与逐行中文注释 |
 | [英语收集.md](./英语收集.md) | **自建英文收集（语句与短文合成一篇）**：侧栏「收集 / 已收集」双卡 + `PluginHostPage` 壳页；服务端重切分句、句文本对齐（精确 + 词位重归属 + 句干模糊）、单句折叠；语句写接口拒绝；collect 点接入 TTS 播放；侧栏配色同步刷新；含全部实质改动前后对比与逐行中文注释 |
 | [英语收集插件.md](./英语收集插件.md) | **英语收集远程插件（当前实现姊妹稿）**：12 个插件源码文件全量收录；编辑/列表双视图、URL 同步与未保存确认、服务端预览对齐、逐句逐词释义、点词气泡、游标分页、Host TTS 与本机语音兜底、播放四态、Remote/路由/首页/i18n 注册 |
+| [英语收集生词.md](./英语收集生词.md) | **收集生词（2026-12-14）**：收集短文里选中/点词收进生词本；`english_collect_words` 表（同用户同词一行，sources JSON 存多篇来源）；toggle 幂等（有则取消无则收集）、游标分页、编辑释义、删除、JSON/Word 导出；`syncScopeMembership` 同步详解列表 collect scope（含全部实现代码逐行注释） |
+| [英文收集生词前端.md](./英文收集生词前端.md) | **英文收集生词前端（2026-12-14，当前生效）**：气泡书签 + 选区「收集单词」；`wordKey` 本地预检（1 词或 ≤4 词短语）、`collect-words/api` 的 status/toggle/list、`collectedMap` 按短文缓存、`inflightRef` 并发锁、响应 `sources` 回填实心；`href` 固定宿主路径 + `navigate` 让 Header 感知 `?view=words`（含全部实现代码逐行注释） |
+| [收集生词页.md](./收集生词页.md) | **收集生词页（2026-12-14，当前生效）**：`DailyReadingWords` 按 `kind` 复用（collect 不拉 sources、不渲染篇目下拉）、`toolbarHost` + `createPortal` 把搜索/导出/解析挂到收集 Header、`asReadingWord` 字段适配、来源点击跳回英文收集、独立 `CollectWords` 插件与路由/首页/i18n 注册（含全部实现代码逐行注释） |
+| [生词可展开搜索.md](./生词可展开搜索.md) | **生词可展开搜索（2026-12-14，当前生效）**：`ExpandSearch` 组件（grid 0fr→1fr 展开、200ms 后聚焦、Esc/关闭清空、受控/非受控、disabled）；英文收集「已收集」列表从常驻搜索框迁到顶栏按钮，i18n 拆 `search/searchClose/searchPlaceholder`（含全部实现代码逐行注释） |
 | [侧边栏UI统一.md](./侧边栏UI统一.md) | **首页侧栏 UI 统一**：卡片/按钮 token、`Header`/`Actions`、导入示例折叠、chip 网格；拖拽手柄的后续接入见上条 |
 | [英语模块文件夹布局.md](./英语模块文件夹布局.md) | **模块目录**：`components/`、`reference/`、`favorites`/`pack`/`library`/`sections` 分域；顶栏单行截断 |
 | [下拉菜单项对齐.md](./下拉菜单项对齐.md) | **下拉菜单项居中与宽度统一**：导出菜单与标注来源菜单的菜单项统一为「撑满 + 居中」，标注来源菜单 `min-w-34` → `min-w-28`（纯样式） |
+| [英语Agent悬浮按钮对齐.md](./英语Agent悬浮按钮对齐.md) | **英语 Agent 悬浮按钮对齐（当前生效）**：`ScrollFabProps` 新增 `className` 逃生口、`ScrollFab` 把覆盖类接到 `cn` 末尾、`index.tsx` 把 `px-4.5` 提到 `max-w` 外侧（内层 `px-0`）并用 `right-0` 与输入/消息列右缘齐平（含改动前/后对比与逐行注释） |
 
 ## TTS / UI / 其它专题
 
