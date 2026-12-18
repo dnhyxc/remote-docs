@@ -3,6 +3,8 @@
 > 覆盖模块：`apps/backend/src/services/knowledge`、`knowledge-embedding`、`knowledge-qa`、`qdrant`。  
 > **向量 embedding/rerank 凭证**（SILICONFLOW_*、`KNOWLEDGE_EMBEDDING_MODEL` 等）见 [知识向量创建LLM.md](./知识向量创建LLM.md)；**会员 Qwen3 + 双 Qdrant collection** 见 [知识会员向量分层.md](./知识会员向量分层.md)。本文 §4.3 等 DashScope 描述可能滞后，以该文与源码为准。  
 > 说明：文内引用的代码均为**现有代码片段**（用“代码引用块”表示）；额外的“逐点注释/伪代码”仅写在文档里，不会写回仓库源码。
+>
+> **2026-12-18 后继**：向量清理时机已改变。`trash` 在写 `trashed_at` 前先删除该知识的所有向量点，回收站保存不重建，`restore` 清标记后按最新正文异步重建，`purge` 再执行兜底删除。因此 §3.4 的“`remove` 不删向量”与 §3.5 的 `removeTrash` / `removeTrashBatch` 均为历史实现；当前完整代码见 [知识库回收站编辑恢复](./知识库回收站编辑恢复.md)。
 
 ---
 
@@ -188,14 +190,14 @@ async update(dto: UpdateKnowledgeDto): Promise<Knowledge> {
 
 - 用户刚保存完立刻提问，可能检索不到（向量仍未写入）；需要 UI/产品层可接受或做“入库完成提示”。
 
-#### 3.4 删除主表条目：`remove` 的现状注意点（MySQL 删除 ≠ 向量删除）
+#### 3.4 历史基线：旧 `remove` 的向量残留问题
 
-当前 `remove(id)` 的事务逻辑包含“写回收站快照 + 删除 AssistantSession + 删除 Knowledge 主表”，但**不负责**删除向量库中的 points。也就是说：
+2026-12-18 之前的旧 `remove(id)` 事务包含“写回收站快照 + 删除 AssistantSession + 删除 Knowledge 主表”，但**不负责**删除向量库中的 points。也就是说：
 
 - MySQL 主表条目被删（条目从列表消失）；
 - 该条目对应的向量 points 仍可能存在于 Qdrant（直到后续被显式清理）。
 
-> 重要：本仓库的“向量清理”目前绑定在 **回收站物理删除**（见下一节），而不是绑定在 `remove`。
+> 历史结论：当时向量清理只绑定在回收站物理删除，而不在 `remove`。2026-12-18 起该结论已失效：新 `trash` 在标记回收前就删向量，`restore` 重建，`purge` 兜底再删；当前代码以实现归档为准。
 
 文件：`apps/backend/src/services/knowledge/knowledge.service.ts`（L98-L127）
 
@@ -216,9 +218,9 @@ async remove(id: string): Promise<void> {
 }
 ```
 
-#### 3.5 回收站物理删除：删除回收站记录时同步删除向量 points（已实现）
+#### 3.5 历史回收站物理删除：旧 `removeTrash` 的向量清理
 
-当用户在回收站执行“物理删除”时，系统会：
+以下保留旧快照表时代的实现，用于理解当时 `originalId` 与回收站行 id 分离的清理方式；2026-12-18 起当前方法为 `purge` / `purgeBatch`，直接操作带 `trashed_at` 的知识原行。旧链路中，当用户在回收站执行“物理删除”时，系统会：
 
 - 读取回收站行（拿到 `originalId`，即原 Knowledge.id）；
 - 调用 `KnowledgeEmbeddingService.deleteKnowledgeVectors({ knowledgeId: originalId })`；

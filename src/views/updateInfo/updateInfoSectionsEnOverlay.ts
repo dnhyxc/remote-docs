@@ -627,6 +627,11 @@ export const UPDATE_INFO_BULLETS_EN: Record<
 		description:
 			'After you open a saved cloud document, the editor header shows Comments, styled like Trash (icon plus text). The drawer title is Document comments, with “N total / N loaded” beside it. Scrolling the root list loads 50 more at a time; each root first shows its 2 earliest replies, and the rest open with “N more replies”. While the document is private, the author sees that comments stay visible only to them. Publishing the document does not publish those comments; use “Publish these comments” or “Make public” on a single comment. If the document was deleted or is no longer public, the line under the title says the document does not exist or is no longer public, and the composer is hidden.',
 	},
+	's6-45': {
+		title: 'Knowledge trash editing and restoration',
+		description:
+			'Cloud deletion now marks the original document as trashed instead of immediately removing its row, comments, and likes. Trashed documents disappear from library/public lists, category counts, and RAG retrieval, and cannot be shared anew. Existing shares stop live reads; when a creation-time snapshot exists, the established fallback still serves that snapshot. Open an item in Trash to edit and save the same record without creating a library duplicate; the editor share action requires restoration. Restore items individually or in batches with their original ids, categories, visibility, comments, and likes, then rebuild vectors from the latest content. Permanent deletion alone removes the document, comments, likes, vectors, and assistant sessions. Legacy trash snapshots are migrated on service startup, and deleting the currently edited trashed item resets the editor safely.',
+	},
 	's7-1': {
 		title: 'IME (input method editor) compatibility',
 		description:
@@ -2383,5 +2388,10 @@ export const UPDATE_INFO_BULLETS_EN: Record<
 		title: 'English Learning adds a Collect sidebar card',
 		description:
 			'After enabling the English Collect plugin, a Collect card appears in the left sidebar of the English Learning home. Tap "Go collect" to open the editor, or "Collected" to open your saved list. A phrase, a single sentence, or multiple paragraphs of English all go into the same piece of body text. Chinese characters entered in the English body are removed with a notice; the body is limited to 20,000 characters and 80 sentences, the whole-piece Chinese gloss is required, and pieces with two or more sentences can also have per-sentence and per-word Chinese glosses. On save, glosses are aligned by sentence text, so editing the body will not shift one sentence’s Chinese onto another; when a piece has only one sentence, the whole-piece Chinese is that sentence’s Chinese. You can play the whole piece, one sentence, or one word, with waiting feedback, pause, resume, and stop. The list is ordered by most recently updated and loads more as you scroll. Existing pieces are read-only until you tap Edit; you can also clear/reset the current piece or delete it after confirmation. Switching views or opening another item with unsaved changes asks for confirmation first. The card is hidden when the plugin is not enabled.',
+	},
+	's25-119': {
+		title: 'Lighter action buttons for EPUB reading notes',
+		description:
+			'Cancel, Save privately, Save publicly, and Edit in EPUB reading notes now use teal link-style text buttons, while Delete uses a separate rose link style. This reduces the visual weight of block buttons around the note body and input. Public/private save values, empty-content and saving disabled states, and delete/edit callbacks are unchanged; input text and edit dividers still follow the reading settings.',
 	},
 };

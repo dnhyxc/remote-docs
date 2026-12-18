@@ -6,7 +6,7 @@
 
 **姊妹文档**：[EPUB阅读器表面背景.md](./EPUB阅读器表面背景.md)、[EPUB想法侧面板.md](./EPUB想法侧面板.md)、[EPUB听书播放器栏.md](./EPUB听书播放器栏.md)、[电子书Mock助手.md](./电子书Mock助手.md)。
 
-**延伸阅读**：[EPUB阅读页导航关闭.md](./EPUB阅读页导航关闭.md)（分页翻页入口、点击正文关浮层、目录文案）、[EPUB选区PopBar Chrome.md](./EPUB选区PopBar Chrome.md)（选区 PopBar）、[EPUB引用分享对话框Chrome.md](./EPUB引用分享对话框Chrome.md)（书摘分享弹窗）、[EPUB Chrome列表激活主题.md](./EPUB Chrome列表激活主题.md)（**2026-07-15**：分句/目录选中态勿用 `text-theme`，改跟阅读字色）。
+**延伸阅读**：[EPUB阅读页导航关闭.md](./EPUB阅读页导航关闭.md)（分页翻页入口、点击正文关浮层、目录文案）、[EPUB选区PopBar Chrome.md](./EPUB选区PopBar Chrome.md)（选区 PopBar）、[EPUB引用分享对话框Chrome.md](./EPUB引用分享对话框Chrome.md)（书摘分享弹窗）、[EPUB Chrome列表激活主题.md](./EPUB Chrome列表激活主题.md)（**2026-07-15**：分句/目录选中态勿用 `text-theme`，改跟阅读字色）、[EPUB想法操作按钮.md](./EPUB想法操作按钮.md)（**2026-12-18**：想法按钮链接化的当前实现）。
 
 ---
 
@@ -233,11 +233,13 @@ const epubSurfaceProps = useMemo(() => {
 
 ---
 
-### 4.4 想法侧栏底部按钮（`apps/frontend/src/views/ebook/components/thought/EpubThought.tsx`）
+### 4.4 想法侧栏底部按钮（历史实现，已被 2026-12-18 版本取代）
 
-**对比范围**：新建/编辑 footer 内「取消」「保存」按钮 className。
+> **当前实现入口**：想法面板的「取消 / 私密保存 / 公开保存 / 删除 / 编辑」现已统一改为 `variant="link"`；普通操作使用 `THOUGHT_ACTION_CLASS`（teal-500 → hover teal-400），删除单独使用 `THOUGHT_DELETE_CLASS`（rose-500 → hover rose-400）。完整前后对比、全文件逐行注释和不变事件契约见 [EPUB想法操作按钮.md](./EPUB想法操作按钮.md)。本节保留下方历史代码，用于解释 Chrome 对比度改造当时的选择，不能再当作当前源码。
 
-**改动前** · `apps/frontend/src/views/ebook/components/thought/EpubThought.tsx`（基线）
+**历史对比范围**：新建/编辑 footer 内「取消」「保存」按钮 className。
+
+**当时改动前** · `apps/frontend/src/views/ebook/components/thought/EpubThought.tsx`（历史基线）
 
 ```typescript
 // 取消：ui Button outline  variant，默认 text-theme / border-theme
@@ -257,7 +259,7 @@ const epubSurfaceProps = useMemo(() => {
 >
 ```
 
-**改动后** · `apps/frontend/src/views/ebook/components/thought/EpubThought.tsx`（当前）
+**当时改动后** · `apps/frontend/src/views/ebook/components/thought/EpubThought.tsx`（历史，不是当前）
 
 ```typescript
 // 取消：outline variant + chrome 描边按钮 class 覆盖主题色
@@ -279,7 +281,7 @@ const epubSurfaceProps = useMemo(() => {
 >
 ```
 
-**变更摘要**：显式覆盖 Button 默认 theme 色，使按钮在自定义阅读背景下可读。
+**历史变更摘要**：当时通过显式覆盖 Button 默认 theme 色，使按钮在自定义阅读背景下可读；后继版本仅替换想法操作按钮的视觉层，保存参数、禁用条件和回调均未改变。上述两个公共 Chrome 按钮常量仍可供其它面板使用。
 
 ---
 

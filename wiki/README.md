@@ -70,6 +70,7 @@
 | 电子书听书与选区朗读同时出声 / 互斥异常                           | [ebook/听书互斥控制.md](./ebook/听书互斥控制.md)                                                                             |
 | 删除的书又出现在书架 / 直链提示「书籍已删除」 / 分类角标不下降    | [ebook/前台删除标记.md](./ebook/前台删除标记.md) §11 排查速查 + [ebook/书籍违规下架.md](./ebook/书籍违规下架.md)             |
 | 打开已删除/下架的书仍渲染正文 / 想法划线连弹错误                  | [ebook/阅读页不可读拦截.md](./ebook/阅读页不可读拦截.md)                                                                       |
+| EPUB 想法按钮改为链接样式 / 普通操作与删除颜色如何拆分             | [ebook/EPUB想法操作按钮.md](./ebook/EPUB想法操作按钮.md)                                                                       |
 | 生产 `/images/` 400                                               | [chat/对话上传生产访问.md](./chat/对话上传生产访问.md) + [ops/Nginx配置.md](./ops/Nginx配置.md)                                                    |
 | 本地上传落盘 / UPLOAD_ROOT                                        | [ops/上传存储路径.md](./ops/上传存储路径.md)                                                                                             |
 | 插件 registry 跨域 / Vite proxy 不生效 / `/remotes` 404             | [ops/远程注册静态.md](./ops/远程注册静态.md)                                                                                       |
@@ -184,6 +185,7 @@
 | 知识库自定义分类（新建/重命名/删除/排序/归档/Tab 筛选/默认分类播种） | [knowledge/知识库分类管理.md](./knowledge/知识库分类管理.md)                                                                                     |
 | 知识库/电子书列表公开优先排序 + 电子书非本人书不可改分类           | [knowledge/公开优先排序.md](./knowledge/公开优先排序.md)                                                                                       |
 | 知识库文档留言（顶栏入口、条数、分页、公开不自动放出）             | [knowledge/文档留言.md](./knowledge/文档留言.md)                                                                                               |
+| 知识库删除后想继续编辑 / 恢复原 id 与留言 / 批量恢复 / 彻底删除     | [knowledge/知识库回收站编辑恢复.md](./knowledge/知识库回收站编辑恢复.md)（原行 `trashed_at`、保存不新建、向量与分享隔离、旧快照迁入；含完整改动对比与逐行注释）· [ideas/knowledge/回收站编辑恢复.md](./ideas/knowledge/回收站编辑恢复.md)（方案比对底稿） |
 | 留言出现星号打码 / 敏感词与手机号微信被过滤                        | [knowledge/留言敏感词过滤.md](./knowledge/留言敏感词过滤.md)                                                                                   |
 | 对话运行久后 Node OOM / 附件重复解析                              | [chat/对话内存溢出.md](./chat/对话内存溢出.md)                                                                                                     |
 | 流式输出时代码块无法横向滚动                                      | [chat/流式代码块滚动.md](./chat/流式代码块滚动.md)                                                                             |

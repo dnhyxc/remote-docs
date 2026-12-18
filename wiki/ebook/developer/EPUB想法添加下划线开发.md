@@ -2050,6 +2050,7 @@ async listThoughts(userId: number, bookId: string): Promise<EbookThoughtDto[]> {
 - 写/编辑：`ChatTextArea` 固定在 **footer**（`EpubThoughtComposeCard`），避免嵌套滚动抢焦点。
 - `scrollToComposeKey`：引用区再点「写想法」时递增，触发 focus + 滚底。
 - 打开想法/列表/右键时关闭 PopBar，避免与面板叠层。
+- **2026-12-18 按钮后继实现**：取消、私密保存、公开保存、编辑均为 teal 链接式按钮，删除单独使用 rose 链接样式；保存与禁用逻辑不变。完整前后对比和当前 `EpubThought.tsx` 全文件逐行注释见 [EPUB想法操作按钮.md](../EPUB想法操作按钮.md)。
 
 ### 15.5 保存后列表同步（create）
 
@@ -2102,7 +2103,7 @@ const sidePanel = useMemo(() => {
 <EpubThoughtPanelShell
 	footer={
 		readOnly ? undefined : (
-			<EpubThoughtComposeCard actions={/* 取消/保存 */}>
+			<EpubThoughtComposeCard actions={/* 取消/私密保存/公开保存，当前均为 link 样式 */}>
 				<ChatTextArea sendMessage={handleSaveFromKeyboard} /* Enter 保存 */ />
 			</EpubThoughtComposeCard>
 		)

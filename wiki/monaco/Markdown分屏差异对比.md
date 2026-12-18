@@ -11,6 +11,8 @@
 - Monaco 默认 options（stickyScroll 默认值会被组件 props 覆盖）：`apps/frontend/src/components/design/Monaco/options.ts`
 - 分屏跟滚（与本文模式互斥的预览侧逻辑）：`docs/monaco-Markdown分屏滚动同步.md`
 
+> **2026-12-18 后继**：回收站条目已改为原知识行的回收态编辑，`knowledgeEditingKnowledgeId` 与 `knowledgeTrashPreviewId` 都是知识 id；保存不再新建，但 Diff 仍采用“打开时正文/标题快照”作为基线，`trashOpenNonce` 仍用于强制换篇重置。本文下文关于“回收站按新草稿、编辑 id 为 null”的段落和代码是旧机制的历史说明，当前接入见 [知识库回收站编辑恢复](../knowledge/知识库回收站编辑恢复.md)。
+
 ---
 
 ## 1. 目标与交互
@@ -84,7 +86,7 @@ const splitDiffModifiedText =
 | 场景 | 期望对照 | 推荐配置 |
 |------|----------|----------|
 | 知识库打开既有条目 | “打开时的内容” vs 当前修改 | `diffBaselineSource="persisted"` + `diffBaselineText=knowledgePersistedSnapshot.content` |
-| 回收站打开（按新草稿展示） | “打开时的内容” vs 当前修改 | 同上：`persisted` + `diffBaselineText` 为打开时内容（回收站入口已将 snapshot 设为打开时内容） |
+| 回收站打开（2026-12-18 起为原行回收态编辑） | “打开时的内容” vs 当前修改 | 同上：`persisted` + `diffBaselineText` 为打开时内容；保存只更新回收态原行，不改变 Diff 基线语义 |
 | 新建草稿 | 空内容 vs 当前正文 | `diffBaselineSource="empty"`（或 `persisted` 且 `diffBaselineText=''` 也等价） |
 
 实现上，点击开启对照时会按 `diffBaselineSource` 决定 `original`：
@@ -158,15 +160,11 @@ useEffect(() => {
 
 ### 6.1 回收站入口：为何要“强制变更 documentIdentity”
 
-知识库打开既有条目时，`documentIdentity` 通常是条目 id，因此每次 pick 都会变化，`MarkdownEditor` 能稳定重置视图回 `edit`。
+知识库打开既有条目时，`documentIdentity` 通常包含条目 id，因此切换到不同文档会触发 `MarkdownEditor` 重置视图回 `edit`。
 
-回收站打开按“新草稿”展示时，业务层往往会把 `editingKnowledgeId` 置空，若直接传 `documentIdentity="draft-new"`，则：
+2026-12-18 起，回收站打开已经改为原行回收态编辑，`knowledgeEditingKnowledgeId` 与 `knowledgeTrashPreviewId` 都是知识 id，不再把编辑 id 置空。不过，同一回收站条目可能被重复打开，且编辑器此前可能停留在 `splitDiff`；如果身份字符串完全不变，组件仍收不到明确的“重新打开”信号。
 
-- 用户上一次可能停留在 `splitDiff`（底部栏仍是 Diff 状态）
-- 再次从回收站 pick 时 `documentIdentity` 不变，组件不会触发“换篇重置”
-- 结果：底部操作栏/右侧 Diff 状态可能残留
-
-因此知识库页采用 **nonce 拼接** 方式：回收站 pick / 清空草稿时递增一个计数，把它拼到 `documentIdentity` 上，保证每次都触发组件内部“换篇重置”。对应实现见 `apps/frontend/src/views/knowledge/index.tsx`。
+因此知识库页继续采用 **nonce 拼接**：回收站 pick 时递增 `trashOpenNonce`，清空草稿时递增独立的 `clearDocumentNonce`，把对应计数拼到 `documentIdentity`，保证换篇/重开时退出旧 Diff，同时避免清空操作误重置助手会话。当前实现见 `apps/frontend/src/views/knowledge/index.tsx`。
 
 ---
 
@@ -559,7 +557,7 @@ const GLASS_CHROME: Record<string, string> = {
 
 ## 16. 本轮补充：Diff 准入判定抽取、清空/换篇与回收站一致性
 
-本节记录**近期实现**中与本 Diff 能力强相关的两处改动思路，便于以后排查「底部栏显示与 toggle 不一致」「回收站清空仍卡在 splitDiff」等问题。
+本节记录 **2026-04 历史实现**中与本 Diff 能力强相关的两处改动思路，便于理解问题来源。2026-12-18 起回收站保存语义与编辑 id 已变化；当前清空只递增 `clearDocumentNonce`，不要照搬 §16.3.3 历史代码里的 `setTrashOpenNonce`，以免误重置助手会话。
 
 ### 16.1 背景问题（为什么要动）
 

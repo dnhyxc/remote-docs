@@ -121,6 +121,7 @@
   | [EPUB窗口尺寸重布局影响.md](./EPUB窗口尺寸重布局影响.md) | **增量**：窗口放大/全屏后 EPUB 正文居中重排（view relayout + window.resize settle） |
   | [EPUB阅读器表面背景.md](./EPUB阅读器表面背景.md) | **增量**：阅读背景 CSS 变量同步顶栏、右栏、MOKE/想法侧栏与设置 Popover |
   | [EPUB阅读器Chrome对比度.md](./EPUB阅读器Chrome对比度.md) | **增量**：阅读 chrome 字色/边框/按钮/Portal 菜单对比度（想法、MOKE、听书分句倍速、设置、目录） |
+  | [EPUB想法操作按钮.md](./EPUB想法操作按钮.md) | **增量（2026-12-18）**：想法取消、私密/公开保存、删除、编辑改为链接式按钮；普通 teal、删除 rose；完整前后对比与全文件逐行注释 |
   | [EPUB选区PopBar Chrome.md](./EPUB选区PopBar Chrome.md) | **增量**：选区 PopBar 阅读 chrome（surface/投影/Portal 字色）；划线顶栏仅已有划线时展示 |
   | [EPUB引用分享对话框Chrome.md](./EPUB引用分享对话框Chrome.md) | **增量**：书摘分享弹窗阅读 chrome；预览区与 PNG 固定 #F7F7F7 配色 |
   | [EPUB阅读页导航关闭.md](./EPUB阅读页导航关闭.md) | **增量**：分页模式才显示顶栏/右键翻页；点击正文关闭设置与听书分句/倍速；目录文案「书籍目录」 |

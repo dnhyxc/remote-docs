@@ -293,7 +293,7 @@ async deleteKnowledgeVectors(input: { knowledgeId: string; authorId?: number | n
 }
 ```
 
-`knowledge.service.ts` 在回收站物理删除、清空回收站时传入 `authorId`，确保用户自定义多库中的 points 一并清理。
+`knowledge.service.ts` 在 2026-12-18 后的 `trash`（移入回收站）与 `purge` / `purgeBatch`（彻底删除）都会传入 `authorId`，确保用户自定义多库和系统默认库中的 points 一并清理；回收站保存不重建向量，`restore` 才按最新正文异步重建。详见 [知识库回收站编辑恢复](./知识库回收站编辑恢复.md)。
 
 ### 4.10 Rerank
 
