@@ -2,7 +2,9 @@
 
 > **文档角色**：本轮主文档——设置页**独立向量模型配置**、`vector_search_profiles` 累积、RAG **多向量库并行检索**及**系统默认 bge 库**始终纳入检索。  
 > **延伸阅读**：[硅基向量完整URL.md](./硅基向量完整URL.md)（完整 URL / 分片档位）、[知识会员向量分层.md](./知识会员向量分层.md)（会员 Qwen3 双库）、[知识向量创建LLM.md](./知识向量创建LLM.md)（凭证与 `create-llm`）、[向量BGE全局轮次.md](./向量BGE全局轮次.md)（全站仅 BGE、入库分批、会员默认 4B 库）、[../llm/LLM运行时设置.md](../llm/LLM运行时设置.md)（对话 LLM 运行时配置）。  
-> 若与仓库最新源码不一致，**以源码为准**。
+> 若与仓库最新源码不一致，**以源码为准**。<br/>
+> **2026-12-19 后继**：多库并行检索的召回结果不变；超管下架文档的过滤发生在检索**之后**——`KnowledgeQaService.retrieveEvidencesWithRerank` 在证据生成后调用 `KnowledgeService.excludeHiddenIds`，丢弃已下架文档的分片再 rerank。因此下架不会改动任何向量库配置，也不会删除向量点。详见 [知识文档下架](./知识文档下架.md)。<br/>
+> **2026-12-21 后继（写入与检索口径已改）**：本文「profiles 累积 + 系统默认 bge 库始终检索」的描述需要按下面三条修正：①**写入只认生效档** `resolveEffectiveKnowledgeVectorProfile`（BGE-only → 自定义快照 → 系统默认），会员身份不再改变目标库；②**检索 = 生效档 + `authorHasPoints` 为真的历史库**，空库不再无条件查一次；③**清空/切 BGE 都保留 `vectorSearchProfiles`**，换档完成后由重嵌任务清理旧库点，设置页页脚改读 `vectorEffective`。当前实现见 [知识向量生效档](./知识向量生效档.md)、[知识重嵌任务](./知识重嵌任务.md)。
 
 ---
 

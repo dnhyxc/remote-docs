@@ -4,7 +4,15 @@
 > **向量 embedding/rerank 凭证**（SILICONFLOW_*、`KNOWLEDGE_EMBEDDING_MODEL` 等）见 [知识向量创建LLM.md](./知识向量创建LLM.md)；**会员 Qwen3 + 双 Qdrant collection** 见 [知识会员向量分层.md](./知识会员向量分层.md)。本文 §4.3 等 DashScope 描述可能滞后，以该文与源码为准。  
 > 说明：文内引用的代码均为**现有代码片段**（用“代码引用块”表示）；额外的“逐点注释/伪代码”仅写在文档里，不会写回仓库源码。
 >
-> **2026-12-18 后继**：向量清理时机已改变。`trash` 在写 `trashed_at` 前先删除该知识的所有向量点，回收站保存不重建，`restore` 清标记后按最新正文异步重建，`purge` 再执行兜底删除。因此 §3.4 的“`remove` 不删向量”与 §3.5 的 `removeTrash` / `removeTrashBatch` 均为历史实现；当前完整代码见 [知识库回收站编辑恢复](./知识库回收站编辑恢复.md)。
+> **2026-12-18 后继**：向量清理时机已改变。`trash` 在写 `trashed_at` 前先删除该知识的所有向量点，回收站保存不重建，`restore` 清标记后按最新正文异步重建，`purge` 再执行兜底删除。因此 §3.4 的“`remove` 不删向量”与 §3.5 的 `removeTrash` / `removeTrashBatch` 均为历史实现；当前完整代码见 [知识库回收站编辑恢复](./知识库回收站编辑恢复.md)。<br/>
+> **2026-12-19 后继**：超管下架 `hidden_at` **不删向量点**，而是在 `retrieveEvidencesWithRerank` 里、证据生成之后与 `rerank` 之前调用 `KnowledgeService.excludeHiddenIds` 过滤已下架文档的分片；上架后下一次问答即可重新召回，无需重新保存。`KnowledgeQaModule` 因此新增 `imports: [KnowledgeModule]`。当前实现见 [知识文档下架](./知识文档下架.md)。
+>
+> **2026-12-21 后继**：§3 切分、§4 入库、§5 检索、§6 问答均有调整，以下三段为当前实现：
+> - **切分**：`chunkMarkdown` 改用 `splitMarkdownHeadingBlocks`（按标题层级收束，围栏内 `#` 不算标题）+ `absorbHeadingOnlyBlocks`（纯标题父块并入子节）；超长块走 `splitMarkdownAwareBlock`，短围栏（≤ `CODE_FENCE_MAX_CHARS = 1200`）整段保留，切片用 `withHeading` 前置标题路径，最后 `mergeHeadingOnlyChunks` 兜底合并单行标题片。
+> - **入库**：目标库与模型来自 `resolveEffectiveKnowledgeVectorProfile`；先删目标库旧点 → upsert → 再清其它库同名文档点；`ensureKnowledgeCollection` 发现集合维度与向量维度不一致会直接抛错。
+> - **检索与问答**：`searchKnowledgeChunksForAuthor` 只搜「生效档 + `authorHasPoints` 为真的历史库」，`mergeSearchHits` 只按 `knowledgeId + chunkIndex` 去重、不比较跨库 cosine；QA 用 `candidateK = max(topK*4, 40)` 召回，`expandSearchHitsToSections` 按 `chunkIndex` 邻域拼回 ≤2000 字整节，rerank 后只保留重排结果并 `slice(0, topK)`。
+>
+> 完整改动见 [知识章节切分与按节召回](./知识章节切分与按节召回.md)、[知识向量生效档](./知识向量生效档.md)、[知识重嵌任务](./知识重嵌任务.md)。
 
 ---
 
@@ -1130,3 +1138,24 @@ export enum ModelEnum {
 - **索引更新策略**：选择“delete + upsert 覆盖式重建”，换取正确性与实现简单；代价是写放大。
 - **多用户隔离**：依赖 `authorId` filter；需要确保写入 payload 的 `authorId` 正确填充。
 - **可观测性**：目前主要依赖日志；若要更易用，可加“入库任务状态表/队列/BullMQ”。
+
+---
+
+### 10. 2026-12-20 后继：回收站向量打标与内容指纹
+
+本文 §4（入库）、§5（Qdrant 封装）、§6（检索问答）在本轮各有一处扩展，整体链路不变。
+
+| 本文位置 | 原实现 | 现在 |
+|----------|--------|------|
+| §4 入库 | `indexKnowledge` 内部临时拼串算 `contentHash`，只写 payload | 抽出公开方法 `knowledgeContentHash`，入库与恢复共用；新点补 `trashed:false`；upsert 成功后把同一 hash 回写 `knowledge.embedding_content_hash` |
+| §5 Qdrant 封装 | 只有「按 `knowledgeId` 删点」与 `authorId` 过滤检索 | 新增 `setKnowledgeTrashed`（只合并 payload）、`hasKnowledgePoints`（scroll 探点）、`ensurePayloadIndexes`（`knowledgeId` keyword + `trashed` bool），并在 `onModuleInit` 与建集合时补索引；检索 filter 增加 `must_not trashed=true` |
+| §6 检索问答 | `excludeHiddenIds` 只丢已下架 id | 扩成「不可引用」：已下架、在回收站、行已不存在；仍在 rerank 之前执行 |
+| §4 删除向量 | 前台 `trash` 先 `deleteKnowledgeVectors` | 改为打标保留点；彻底删除仍走 `deleteKnowledgeVectors` |
+
+**读图要点**：
+
+- 「向量是否还在」不再等于「能否被引用」：引用正确性由 `excludeHiddenIds` 以 MySQL 为准。
+- 入库失败与指纹回写是绑定的：先 upsert 成功，再 `update` 指纹列，避免指纹领先于向量。
+- 检索排除发生在 topK 之前，回收站分片不再占用召回名额。
+
+实现细节、逐行注释与验收清单见 [知识回收站向量打标](./知识回收站向量打标.md)。

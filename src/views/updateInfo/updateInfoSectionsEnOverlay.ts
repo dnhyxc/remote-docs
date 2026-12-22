@@ -632,6 +632,16 @@ export const UPDATE_INFO_BULLETS_EN: Record<
 		description:
 			'Cloud deletion now marks the original document as trashed instead of immediately removing its row, comments, and likes. Trashed documents disappear from library/public lists, category counts, and RAG retrieval, and cannot be shared anew. Existing shares stop live reads; when a creation-time snapshot exists, the established fallback still serves that snapshot. Open an item in Trash to edit and save the same record without creating a library duplicate; the editor share action requires restoration. Restore items individually or in batches with their original ids, categories, visibility, comments, and likes, then rebuild vectors from the latest content. Permanent deletion alone removes the document, comments, likes, vectors, and assistant sessions. Legacy trash snapshots are migrated on service startup, and deleting the currently edited trashed item resets the editor safely.',
 	},
+	's6-46': {
+		title: 'Taking knowledge documents down and back up',
+		description:
+			'A super administrator can take a knowledge document down and must give a reason. The document stays in the admin list marked as taken down, and opening it shows the reason. On the public side the effect is complete: it disappears from library lists, the Public tab, category counts, and search, and even the author cannot open it. Existing share links stop working even when a content snapshot was stored at creation time, and knowledge Q&A answers and citations no longer include it. Putting it back clears both the takedown time and the reason, so the document becomes visible again according to its original public setting; no re-save is needed and the next question can retrieve it again. While it is down the author cannot edit it, change its visibility, move it to Trash, restore it, or delete it permanently, which prevents bypassing review. Regular admin users can see the taken-down badge and the reason, but only super administrators can take a document down or put it back. If you open a just-taken-down document before the list refreshes, the message now says the document has been taken down and offers a link to the admin knowledge page for the reason, instead of a generic not-found error.',
+	},
+	's6-47': {
+		title: 'Trash keeps vectors, so unchanged restores are faster',
+		description:
+			'Moving a cloud document to Trash no longer deletes its retrieval data (vector chunks); the chunks are kept and marked as trashed instead. Knowledge Q&A skips them during retrieval, so trashed documents never appear in answers or citations and no longer take slots that in-library documents should get. When a document was restored without changing its title or body, the original retrieval data is reused and nothing is re-chunked or re-embedded, so restoring long documents is noticeably faster. Only documents edited in Trash, or legacy trashed documents whose retrieval data was already removed before this change, are rebuilt from the latest content. Restore still prepares retrieval data first and then returns the document to the library; if rebuilding fails the document stays in Trash, so you never see a restored item that cannot be found by Q&A. Permanent deletion still removes retrieval data, comments, likes, and assistant sessions.',
+	},
 	's7-1': {
 		title: 'IME (input method editor) compatibility',
 		description:
@@ -810,6 +820,11 @@ export const UPDATE_INFO_BULLETS_EN: Record<
 		description:
 			'After you pick Skills, the tip next to the reply is saved with the session. Refreshing, switching history, or moving a draft chat into a saved document still shows which Skills were used for that turn.',
 	},
+	's13-7': {
+		title: 'Change the vector model again while rebuilding',
+		description:
+			'While the knowledge base is rebuilding in the background, you can change the vector model or collection and save again. The current pass stops between documents, then continues with the last saved settings. Until rebuilding finishes, leftover collections stay searchable. If you save a document and change the model before its vectors finish writing, the text is kept and another pass brings that document onto the latest settings.',
+	},
 	's14-1': {
 		title: 'Sharing & public reading',
 		description:
@@ -899,6 +914,11 @@ export const UPDATE_INFO_BULLETS_EN: Record<
 		title: 'Same-origin plugin registry path',
 		description:
 			'The host fetches the plugin registry via a same-origin short path (dev server proxy locally; gateway can serve files in production), avoiding cross-port browser blocks. Each remote module’s own entry files still need correct CORS on that module’s origin.',
+	},
+	's17-3': {
+		title: 'Operations admin adds PM2 service logs',
+		description:
+			'Super administrators can open Service Logs in the operations admin, choose a PM2 process, switch between stdout and stderr, read recent history while paging farther back, and receive new output in real time. Scrolling away from the bottom pauses automatic follow without stopping intake; Back to latest reloads the tail and resumes following. The page filters loaded text, downloads current and rotated log files, reconnects after interruptions, and reloads after log rotation. The sidebar entry and APIs are restricted to super administrators, and regular operators cannot read log data even by typing the URL directly. In development the backend reads through SSH, so the browser never handles the server password. This is a read-only viewer, not a web terminal or process-control surface.',
 	},
 	's18-1': {
 		title: 'Shared tools package',
@@ -2393,5 +2413,25 @@ export const UPDATE_INFO_BULLETS_EN: Record<
 		title: 'Lighter action buttons for EPUB reading notes',
 		description:
 			'Cancel, Save privately, Save publicly, and Edit in EPUB reading notes now use teal link-style text buttons, while Delete uses a separate rose link style. This reduces the visual weight of block buttons around the note body and input. Public/private save values, empty-content and saving disabled states, and delete/edit callbacks are unchanged; input text and edit dividers still follow the reading settings.',
+	},
+	's25-120': {
+		title: 'Knowledge Q&A answers by section',
+		description:
+			'Knowledge Q&A now reads documents by Markdown section. Parent sections keep their subsections, a parent heading with no body is merged into the subsections below it, and short code blocks stay in one piece together with their section heading. After a fragment is matched, the surrounding fragments of the same section (up to about 2,000 characters) are stitched back together before the model answers, so questions like “how is this chapter configured” or “how is this command written” get a complete section instead of half a sentence. Hits from multiple vector collections are no longer mixed by similarity, so scores from different models cannot override each other.',
+	},
+	's25-121': {
+		title: 'Vector settings show the configuration actually in use',
+		description:
+			'The hint at the bottom of the vector settings page now shows “Active model · collection (source)”, with the source labelled BGE only, Custom, or System default, matching the collection the backend really writes to. With “BGE vector collection only” enabled, new documents go to the BGE collection only, while leftover collections stay searchable until rebuilding finishes. After clearing custom settings, historical collection names are kept so existing documents do not suddenly disappear from search.',
+	},
+	's25-122': {
+		title: 'Old documents rebuild in the background after a model change',
+		description:
+			'After you change the vector model or collection and save, the new settings apply to new documents immediately and existing documents rebuild their search data in the background, account by account. The same switch never queues twice, and changing only the endpoint or API key does not trigger a rebuild. Leftover collections stay searchable until rebuilding finishes; afterwards only the new collection is kept, so answers never mix old and new results.',
+	},
+	's25-123': {
+		title: 'Change the vector model again while rebuilding',
+		description:
+			'While the knowledge base is rebuilding in the background, you can change the vector model or collection and save again. The current pass stops between documents, then continues with the last saved settings. Until rebuilding finishes, leftover collections stay searchable. If you save a document and change the model before its vectors finish writing, the text is kept and another pass brings that document onto the latest settings.',
 	},
 };

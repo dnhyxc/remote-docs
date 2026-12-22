@@ -280,3 +280,109 @@ if (!finalConfig.silent) {
 | HttpClient | `apps/frontend/src/utils/fetch.ts` |
 | 重试/脱敏工具 | `apps/frontend/src/utils/retryAsync.ts` |
 | 同步 i18n | `apps/frontend/src/i18n/index.ts` |
+
+---
+
+## 9. 2026-12-19 后继：下架文档的错误 Toast 带后台链接
+
+### 9.1 背景
+
+知识文档被超管下架后，列表可能还没刷新，用户点开时后端返回 404「该文档已经下架」。原逻辑只弹标题，用户不知道去哪看原因。本轮在**同一条错误 Toast 分支**里加了一个特判：识别到该文案就换成带链接的自定义 Toast。
+
+### 9.2 改动前
+
+```ts
+				if (!finalConfig.silent && !isUnauthorized) {
+					Toast({
+						type: 'error',
+						title: resolveRequestErrorToastTitle(requestError),
+					});
+				}
+```
+
+### 9.3 改动后
+
+```ts
+// 先解析标题；下架分支靠字符串比较识别
+const title = resolveRequestErrorToastTitle(requestError);
+// 下架文档仍留在未刷新的列表里，点开时不要说成「不存在或已取消公开」
+if (title === '该文档已经下架') {
+	// 开发环境打开本机管理端，生产打开线上后台知识库页
+	const adminOrigin = import.meta.env.DEV
+		// 本地管理端端口
+		? 'http://localhost:9005'
+		// 线上后台域名
+		: 'https://dnhyxc.cn:9005';
+	// 声明 toast id，点击链接后用它关闭当前 Toast
+	let toastId: string | number | undefined;
+	// Toast 现在返回 sonner 的 toast id（sonner.tsx 已改为 return toast.custom）
+	toastId = Toast({
+		// 错误样式
+		type: 'error',
+		// 标题走同步 i18n
+		title: translateSync('knowledge.delisted.title'),
+		// 默认 2 秒来不及点链接，延长到 5 秒
+		duration: 5000,
+		// 正文是「文字 + 链接按钮 + 文字」
+		message: createElement(
+			// 行内容器
+			'span',
+			// 无额外属性
+			null,
+			// 前半句
+			translateSync('knowledge.delisted.hintBefore'),
+			// 链接按钮
+			createElement(
+				// 复用 Button 的 link 变体
+				Button,
+				{
+					// 防止在表单内误提交
+					type: 'button',
+					// 链接样式
+					variant: 'link',
+					// 去内边距、继承字色、下划线、错误色
+					className:
+						'h-auto px-0 py-0 text-inherit underline text-red-600',
+					// 点击：阻止冒泡 → 关 Toast → 打开后台
+					onClick: (event) => {
+						// 阻止冒泡到 Toast 容器
+						event.stopPropagation();
+						// 立即关闭当前 Toast
+						if (toastId != null) toast.dismiss(toastId);
+						// 用系统浏览器打开后台知识管理
+						void openExternalUrl(`${adminOrigin}/ai-knowledge`);
+					},
+				},
+				// 链接文案
+				translateSync('knowledge.delisted.admin'),
+			),
+			// 后半句
+			translateSync('knowledge.delisted.hintAfter'),
+		),
+	});
+} else {
+	// 其它错误维持原行为
+	Toast({
+		// 错误样式
+		type: 'error',
+		// 已解析标题
+		title,
+	});
+}
+```
+
+### 9.4 配套改动
+
+| 文件 | 改动 | 原因 |
+|------|------|------|
+| `apps/frontend/src/components/ui/sonner.tsx` | `message?: string` → `message?: ReactNode`；`toast.custom(...)` → `return toast.custom(...)` | 正文要放 ReactNode；调用方要拿 toast id 才能 `dismiss` |
+| `apps/frontend/src/i18n/locales/{zh-CN,en-US}/knowledge.ts` | 各新增 `knowledge.delisted.title/hintBefore/admin/hintAfter` | Toast 走 `translateSync`，中英都要有 |
+| `apps/frontend/src/utils/fetch.ts` | 新增 `createElement`、`Button`、`toast`、`openExternalUrl` 导入 | 拼装链接与关闭 Toast |
+
+### 9.5 注意
+
+- **文案即分支键**：`'该文档已经下架'` 同时出现在后端 `KnowledgeService.findOneById` 与本文件。改任一处必须同步另一处。
+- **不要缩短 `duration`**：5 秒是让用户能移动到链接上的下限。
+- **只对这条文案特判**：其它 404（如「文档不存在或文档已取消公开」）仍走普通 Toast，避免每次 404 都带后台入口。
+
+详细功能实现见 [知识文档下架](../knowledge/知识文档下架.md)。

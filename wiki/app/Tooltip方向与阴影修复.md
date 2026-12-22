@@ -353,4 +353,70 @@ function TooltipContent({
 
 ---
 
+## 7. 2026-12-19 后继：书架卡片 Tooltip 改为左对齐
+
+### 7.1 背景
+
+书架卡片上的两处 Tooltip（书名 / 分类信息）默认居中展开。卡片较窄时，居中会让气泡向两侧溢出，贴到相邻卡片或裁切边界。改为 `align="start"` 后气泡左边缘与触发器对齐，长文本向右展开。
+
+### 7.2 改动前
+
+```tsx
+						<Tooltip
+							side="top"
+							sideOffset={6}
+							delayDuration={300}
+							shadow
+```
+
+另一处：
+
+```tsx
+						<Tooltip
+							side="top"
+							sideOffset={4}
+							delayDuration={300}
+							shadow
+```
+
+### 7.3 改动后
+
+```tsx
+						<Tooltip
+							// 仍向上展开，避免被卡片下方内容遮挡
+							side="top"
+							// 新增：左边缘对齐触发器，窄卡片不再向两侧溢出
+							align="start"
+							// 与触发器的间距
+							sideOffset={6}
+							// 悬停 300ms 后出现，避免扫过时连弹
+							delayDuration={300}
+							// 启用阴影
+							shadow
+```
+
+另一处：
+
+```tsx
+						<Tooltip
+							// 向上展开
+							side="top"
+							// 新增：同样左对齐
+							align="start"
+							// 这一处间距更小，因为触发元素本身较小
+							sideOffset={4}
+							// 悬停延迟
+							delayDuration={300}
+							// 阴影
+							shadow
+```
+
+### 7.4 说明
+
+- 只改对齐方式，`side`、`sideOffset`、`delayDuration`、`shadow` 全部保持原值。
+- `align` 是 Radix Tooltip 的既有属性，无需改组件本身；这里只是调用方传参。
+- 覆盖场景：书架卡片书名 Tooltip（`sideOffset={6}`）与卡片内第二处信息 Tooltip（`sideOffset={4}`）。
+
+---
+
 若与仓库最新源码不一致，以源码为准。

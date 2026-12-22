@@ -17,7 +17,7 @@
 | [`llm/`](./llm/)             | 大模型接入（硅基、`createLlm`、设置页） | [llm/README.md](./llm/README.md)                                                                                                         |
 | [`ops/`](./ops/)             | 部署、Nginx、本地上传目录               | [ops/README.md](./ops/README.md)                                                                                                         |
 | [`app/`](./app/)             | 前端壳层（构建、网络、文件选择）        | [app/README.md](./app/README.md)                                                                                                         |
-| [`admin/`](./admin/)         | 运营后台（`dnhyxc-ai-admin`：分享管理、笔记预览、后台布局） | [admin/README.md](./admin/README.md)                                                                                  |
+| [`admin/`](./admin/)         | 运营后台（`dnhyxc-ai-admin`：分享管理、笔记预览、PM2 服务日志、后台布局） | [admin/README.md](./admin/README.md)                                                                                  |
 | [`plugins/`](./plugins/)    | 插件/微前端系统（MF、声明式扩展点、插件开发） | [plugins/README.md](./plugins/README.md)                                                                                     |
 | [`tauri/`](./tauri/)         | Tauri 桌面特性（窗口、菜单、全屏）      | [tauri/Tauri窗口缩放揭示.md](./tauri/Tauri窗口缩放揭示.md)                                                                 |
 | [`auth/`](./auth/)           | 认证登录（路由守卫、单端互踢、SecretInput）      | [auth/README.md](./auth/README.md)、[auth/JWT策略单例.md](./auth/JWT策略单例.md)、[auth/路由认证.md](./auth/路由认证.md)、[auth/登录单端互踢.md](./auth/登录单端互踢.md)  |
@@ -55,6 +55,11 @@
 | Web HTTPS mixed content                                           | 同上 + [auth/路由认证.md](./auth/路由认证.md) §12 + [ops/Nginx配置.md](./ops/Nginx配置.md)                                                                     |
 | Tauri macOS ATS                                                   | [tauri/Tauri macOS ATS 通信.md](./tauri/Tauri macOS ATS 通信.md)                                                                                             |
 | 知识库助手 Mermaid 流式                                           | [knowledge/知识库助手Mermaid流式.md](./knowledge/知识库助手Mermaid流式.md)                                               |
+| 问答命中碎片 / 只召回标题没内容 / BGE 档答不准                    | [knowledge/知识章节切分与按节召回.md](./knowledge/知识章节切分与按节召回.md)                                             |
+| 设置页页脚模型与实际写入不符 / 换模型后旧文档搜不到               | [knowledge/知识向量生效档.md](./knowledge/知识向量生效档.md)                                                             |
+| 换模型后旧文档何时重建 / 队列不消费 / 启动补扫没跑                | [knowledge/知识重嵌任务.md](./knowledge/知识重嵌任务.md)                                                                 |
+| 重嵌还没结束又改了向量模型 / 保存文档时换档后新库点被清掉         | [knowledge/重嵌中再换档.md](./knowledge/重嵌中再换档.md)                                                                 |
+| 后台看不到某次重嵌哪些文档完成或失败 / 进行中列表不刷新           | [knowledge/重嵌日志管理.md](./knowledge/重嵌日志管理.md)                                                                 |
 | 知识库助手总览                                                    | [knowledge/知识库助手完成.md](./knowledge/知识库助手完成.md)                                                                 |
 | 对话硅基接入                                                      | [llm/硅基对话统一.md](./llm/硅基对话统一.md)                                                                             |
 | 聊天附件预览失败                                                  | [chat/对话上传预览.md](./chat/对话上传预览.md)                                                                                             |
@@ -186,10 +191,13 @@
 | 知识库/电子书列表公开优先排序 + 电子书非本人书不可改分类           | [knowledge/公开优先排序.md](./knowledge/公开优先排序.md)                                                                                       |
 | 知识库文档留言（顶栏入口、条数、分页、公开不自动放出）             | [knowledge/文档留言.md](./knowledge/文档留言.md)                                                                                               |
 | 知识库删除后想继续编辑 / 恢复原 id 与留言 / 批量恢复 / 彻底删除     | [knowledge/知识库回收站编辑恢复.md](./knowledge/知识库回收站编辑恢复.md)（原行 `trashed_at`、保存不新建、向量与分享隔离、旧快照迁入；含完整改动对比与逐行注释）· [ideas/knowledge/回收站编辑恢复.md](./ideas/knowledge/回收站编辑恢复.md)（方案比对底稿） |
+| 知识文档被管理员下架 / 作者打不开 / 旧分享失效 / 问答召回不到        | [knowledge/知识文档下架.md](./knowledge/知识文档下架.md)（`hidden_at` + `hidden_reason`、前台全读路径与作者写路径排除、分享在快照回退之外判下架、问答 rerank 前过滤、Toast 带后台链接） |
+| 回收站文档恢复很慢 / 反复重建向量 / 回收站内容仍被问答引用          | [knowledge/知识回收站向量打标.md](./knowledge/知识回收站向量打标.md)（删除改打 `payload.trashed`、检索 `must_not` 排除、`embedding_content_hash` 判定清标或重建、payload 索引、问答 MySQL 兜底）· [ideas/knowledge/回收站向量打标.md](./ideas/knowledge/回收站向量打标.md)（方案比对底稿） |
 | 留言出现星号打码 / 敏感词与手机号微信被过滤                        | [knowledge/留言敏感词过滤.md](./knowledge/留言敏感词过滤.md)                                                                                   |
 | 对话运行久后 Node OOM / 附件重复解析                              | [chat/对话内存溢出.md](./chat/对话内存溢出.md)                                                                                                     |
 | 流式输出时代码块无法横向滚动                                      | [chat/流式代码块滚动.md](./chat/流式代码块滚动.md)                                                                             |
 | 对话/知识库发送钮重复实现 / 语音菜单状态机散落 ChatEntry           | [chat/消息发送按钮封装.md](./chat/消息发送按钮封装.md)（`MessageSendButton` 视觉底座 + `MessageSendControl` 三态状态机抽取） |
+| 超管要看 PM2 完整历史与实时输出 / 普通账号看到服务日志入口          | [admin/服务日志.md](./admin/服务日志.md)（Local/SSH Reader + 历史分窗 + SSE + 侧栏过滤与 API 超管守卫；规划底稿见 [ideas/服务器服务日志.md](./ideas/服务器服务日志.md)） |
 | 生产 rate-limit `ERR_ERL_UNEXPECTED_X_FORWARDED_FOR`              | [ops/代理信任与限流.md](./ops/代理信任与限流.md)                                                                                         |
 | 插件 registry 保存接口 403「需要超级管理员权限」/ 非管理员能改插件清单 | [ops/注册表写入超级管理员鉴权.md](./ops/注册表写入超级管理员鉴权.md)（后端三层鉴权 + 前端编辑按钮显隐） |
 | 浅色主题下 Sheet 抽屉无边界 / 卡片弹窗描边全透明 / 正文白字白底不可读 | [ui/Sheet描边与主题墨色修正.md](./ui/Sheet描边与主题墨色修正.md)（浅色 `--theme-color` 墨色基线纠正 + Sheet 四方向 `border-theme/10`） |

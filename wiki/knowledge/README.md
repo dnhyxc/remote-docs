@@ -16,7 +16,13 @@
 | [知识会员向量分层.md](./知识会员向量分层.md) | **会员 Qwen3 向量 + 双 collection 检索**（兼容 1024 存量） |
 | [用户向量RAG配置.md](./用户向量RAG配置.md) | **用户向量设置 + 多库 RAG**（独立保存、profiles 累积、系统默认 bge 始终检索） |
 | [向量BGE全局轮次.md](./向量BGE全局轮次.md) | **全站仅 BGE**、入库分批/Unicode、会员默认 4B 库、设置页保存与表单 |
+| [知识回收站向量打标.md](./知识回收站向量打标.md) | **回收站保留向量 + 内容指纹复用**：`payload.trashed` 打标、检索 `must_not trashed=true`、`embedding_content_hash` 判定「清标还是重建」、payload 索引、问答 MySQL 兜底（回收站 / 下架 / 缺行） |
 | [知识分块边界.md](./知识分块边界.md) | **向量分片语义边界**（代码围栏、按行切、`console.log` 防截断） |
+| [知识章节切分与按节召回.md](./知识章节切分与按节召回.md) | **按章节切分 + 命中扩节**（当前生效）：`splitMarkdownHeadingBlocks` 层级收束、`absorbHeadingOnlyBlocks` 合并纯标题块、短围栏整段保留、切片带标题路径、`expandHitsToSections` 按 `chunkIndex` 拼回 ≤2000 字整节、`mergeSearchHits` 只去重不比 cosine、QA `candidateK = max(topK*4,40)` |
+| [知识向量生效档.md](./知识向量生效档.md) | **写入只认生效档**：`resolveEffectiveKnowledgeVectorProfile`（BGE-only → 自定义 → 系统默认）、检索 = 生效档 + `authorHasPoints` 为真的历史库、`clearVector` 保留 `vectorSearchProfiles`、集合维度不一致直接报错、设置页页脚读 `vectorEffective` |
+| [知识重嵌任务.md](./知识重嵌任务.md) | **换档后台重嵌**：`knowledge-reindex-queue`、`jobId = author-{id}` 去重、`concurrency: 1`、启动补扫（Redis NX 分片版本键 + 旧库有点的作者）、`main.ts` 用 `app.resolve` 补调补扫 |
+| [重嵌中再换档.md](./重嵌中再换档.md) | **重嵌进行中再换向量模型**：代数钉档、篇间停跑、过期入库不删新档点、QueueEvents 在任务释放后按最后一次生效档补跑 |
+| [重嵌日志管理.md](./重嵌日志管理.md) | **按次重嵌落库 + 超管后台查看**：主项目写 run/event/item 三张表；管理端直连 AI 库看完成/失败/未处理文档；进行中 5 秒轮询；本期只读不重新入队 |
 | [知识分块死循环内存溢出.md](./知识分块死循环内存溢出.md) | **分片死循环 / OOM**（`splitByLinesOnly` overlap 不前进、`KNOWLEDGE_CHUNK_MAX_PIECES`） |
 | [知识RAG问答助手前端.md](./知识RAG问答助手前端.md) | RAG 问答前端 |
 | [RAG检索NestJS React Qdrant.md](./RAG检索NestJS React Qdrant.md) | Qdrant 检索链路 |
@@ -69,7 +75,8 @@
 | [知识预览滚动卡顿.md](./知识预览滚动卡顿.md) | **长预览滚动卡顿**：FAB 去重、岛屿 HTML memo、toolbar enabled、流式贴底 rAF 合并；步骤手册见 [../ideas/知识库滚动卡顿修复.md](../ideas/knowledge/知识库滚动卡顿修复.md) |
 | [知识预览代码工具条滚动.md](./知识预览代码工具条滚动.md) | **长文多代码块预览滚动**：吸顶栏块列表缓存、二分定位、O(1) 清 pinned；影响点见 [../impact/知识预览代码工具条滚动.md](../impact/知识预览代码工具条滚动.md) |
 | [文档留言.md](./文档留言.md) | **云端文档留言**：顶栏「留言」、抽屉「共 N / 已加载 N」、根与回复均每页 50、公开不自动放出私有留言、文档不可读时标题下错误条且无输入框；2026-12-18 起留言随原行回收/恢复，彻底删除才清理 |
-| **[知识库回收站编辑恢复.md](./知识库回收站编辑恢复.md)** | **原行回收、编辑与恢复（当前生效）**：`trashed_at` + `(authorId, trashedAt)` 索引；在库/公开/分类及分享创建与活读排除回收态（已有快照仍可回退）；回收站保存不新建，409 竞态转在库更新；单条/批量恢复并重建向量；彻底删除清留言/点赞/会话/向量；旧快照启动迁入；含全链路前后对比与逐行注释 |
+| **[知识库回收站编辑恢复.md](./知识库回收站编辑恢复.md)** | **原行回收、编辑与恢复（当前生效）**：`trashed_at` + `(authorId, trashedAt)` 索引；在库/公开/分类及分享创建与活读排除回收态（已有快照仍可回退）；回收站保存不新建，409 竞态转在库更新；单条/批量恢复并重建向量；彻底删除清留言/点赞/会话/向量；旧快照启动迁入；含全链路前后对比与逐行注释。**2026-12-20 起向量生命周期改看 [知识回收站向量打标.md](./知识回收站向量打标.md)** |
+| [知识文档下架.md](./知识文档下架.md) | **超管下架 / 上架（`hidden_at` + `hidden_reason`）**：下架不删行、不改 `is_public`、不推进回收站；前台列表/详情/回收站/分类计数/分享/问答一律要求 `hidden_at IS NULL`；分享在快照回退**之外**判下架，防止旧快照泄露正文；问答在 rerank 前过滤（2026-12-20 起同一处过滤也覆盖回收站与缺行）；前台 Toast 带后台知识管理链接 |
 | [留言敏感词过滤.md](./留言敏感词过滤.md) | **留言打码**：`maskSensitive`（DFA 词库 + 引流正则）、`toViews` 统一打码、原文入库、后台直读原文、词表 assets 复制与降级 |
 | [快捷键.md](./快捷键.md) | |
 | [未认证仅本地.md](./未认证仅本地.md) | |
