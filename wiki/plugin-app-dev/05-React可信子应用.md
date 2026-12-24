@@ -122,7 +122,7 @@ export default defineConfig(({ mode }) => {
 
 ## 3. 准备宿主类型和样式
 
-`src/types/host.ts`：复制第 3 章的 `HostBridgeProps`。
+`src/types/host.ts`：复制第 4 章的 `HostBridgeProps`。
 
 `src/styles.css`：
 

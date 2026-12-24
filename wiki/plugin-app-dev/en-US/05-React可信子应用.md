@@ -122,7 +122,7 @@ What these fields mean:
 
 ## 3. Prepare host types and styles
 
-`src/types/host.ts`: copy `HostBridgeProps` from chapter 3.
+`src/types/host.ts`: copy `HostBridgeProps` from chapter 4.
 
 `src/styles.css`:
 

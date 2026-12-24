@@ -74,7 +74,7 @@ When the host loads a Vue Remote, it **does not** put `vue` into the shared scop
 
 ## 3. Root component receives the bridge
 
-`src/types/host.ts`: copy the types from Chapter 3.
+`src/types/host.ts`: copy the types from Chapter 4.
 
 `src/App.vue`:
 

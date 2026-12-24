@@ -6,30 +6,32 @@ import Markdown from '@/components/design/Markdown';
 import { useI18n } from '@/i18n';
 import readmeZh from '../../../wiki/plugin-app-dev/README.md?raw';
 import ch01Zh from '../../../wiki/plugin-app-dev/01-总览与选型.md?raw';
-import ch02Zh from '../../../wiki/plugin-app-dev/02-注册表字段全解.md?raw';
-import ch03Zh from '../../../wiki/plugin-app-dev/03-HostBridge与权限.md?raw';
-import ch04Zh from '../../../wiki/plugin-app-dev/04-React可信子应用.md?raw';
-import ch05Zh from '../../../wiki/plugin-app-dev/05-Vue可信子应用.md?raw';
-import ch06Zh from '../../../wiki/plugin-app-dev/06-多页与仅路由子应用.md?raw';
-import ch07Zh from '../../../wiki/plugin-app-dev/07-不可信iframe子应用.md?raw';
-import ch08Zh from '../../../wiki/plugin-app-dev/08-布局页与产品区插件.md?raw';
-import ch09Zh from '../../../wiki/plugin-app-dev/09-扩展点插件.md?raw';
-import ch10Zh from '../../../wiki/plugin-app-dev/10-独立窗插件.md?raw';
-import ch11Zh from '../../../wiki/plugin-app-dev/11-多expose插件仓.md?raw';
-import ch12Zh from '../../../wiki/plugin-app-dev/12-发布上架与验收.md?raw';
+import ch02Zh from '../../../wiki/plugin-app-dev/02-主站接入点与宿主能力.md?raw';
+import ch03Zh from '../../../wiki/plugin-app-dev/03-注册表字段全解.md?raw';
+import ch04Zh from '../../../wiki/plugin-app-dev/04-HostBridge与权限.md?raw';
+import ch05Zh from '../../../wiki/plugin-app-dev/05-React可信子应用.md?raw';
+import ch06Zh from '../../../wiki/plugin-app-dev/06-Vue可信子应用.md?raw';
+import ch07Zh from '../../../wiki/plugin-app-dev/07-多页与仅路由子应用.md?raw';
+import ch08Zh from '../../../wiki/plugin-app-dev/08-不可信iframe子应用.md?raw';
+import ch09Zh from '../../../wiki/plugin-app-dev/09-布局页与产品区插件.md?raw';
+import ch10Zh from '../../../wiki/plugin-app-dev/10-扩展点插件.md?raw';
+import ch11Zh from '../../../wiki/plugin-app-dev/11-独立窗插件.md?raw';
+import ch12Zh from '../../../wiki/plugin-app-dev/12-多expose插件仓.md?raw';
+import ch13Zh from '../../../wiki/plugin-app-dev/13-发布上架与验收.md?raw';
 import readmeEn from '../../../wiki/plugin-app-dev/en-US/README.md?raw';
 import ch01En from '../../../wiki/plugin-app-dev/en-US/01-总览与选型.md?raw';
-import ch02En from '../../../wiki/plugin-app-dev/en-US/02-注册表字段全解.md?raw';
-import ch03En from '../../../wiki/plugin-app-dev/en-US/03-HostBridge与权限.md?raw';
-import ch04En from '../../../wiki/plugin-app-dev/en-US/04-React可信子应用.md?raw';
-import ch05En from '../../../wiki/plugin-app-dev/en-US/05-Vue可信子应用.md?raw';
-import ch06En from '../../../wiki/plugin-app-dev/en-US/06-多页与仅路由子应用.md?raw';
-import ch07En from '../../../wiki/plugin-app-dev/en-US/07-不可信iframe子应用.md?raw';
-import ch08En from '../../../wiki/plugin-app-dev/en-US/08-布局页与产品区插件.md?raw';
-import ch09En from '../../../wiki/plugin-app-dev/en-US/09-扩展点插件.md?raw';
-import ch10En from '../../../wiki/plugin-app-dev/en-US/10-独立窗插件.md?raw';
-import ch11En from '../../../wiki/plugin-app-dev/en-US/11-多expose插件仓.md?raw';
-import ch12En from '../../../wiki/plugin-app-dev/en-US/12-发布上架与验收.md?raw';
+import ch02En from '../../../wiki/plugin-app-dev/en-US/02-主站接入点与宿主能力.md?raw';
+import ch03En from '../../../wiki/plugin-app-dev/en-US/03-注册表字段全解.md?raw';
+import ch04En from '../../../wiki/plugin-app-dev/en-US/04-HostBridge与权限.md?raw';
+import ch05En from '../../../wiki/plugin-app-dev/en-US/05-React可信子应用.md?raw';
+import ch06En from '../../../wiki/plugin-app-dev/en-US/06-Vue可信子应用.md?raw';
+import ch07En from '../../../wiki/plugin-app-dev/en-US/07-多页与仅路由子应用.md?raw';
+import ch08En from '../../../wiki/plugin-app-dev/en-US/08-不可信iframe子应用.md?raw';
+import ch09En from '../../../wiki/plugin-app-dev/en-US/09-布局页与产品区插件.md?raw';
+import ch10En from '../../../wiki/plugin-app-dev/en-US/10-扩展点插件.md?raw';
+import ch11En from '../../../wiki/plugin-app-dev/en-US/11-独立窗插件.md?raw';
+import ch12En from '../../../wiki/plugin-app-dev/en-US/12-多expose插件仓.md?raw';
+import ch13En from '../../../wiki/plugin-app-dev/en-US/13-发布上架与验收.md?raw';
 import { assemblePluginAppDev, nestPluginAppDevToc } from './assemble';
 
 const ZH = {
@@ -47,6 +49,7 @@ const ZH = {
 		ch10Zh,
 		ch11Zh,
 		ch12Zh,
+		ch13Zh,
 	],
 };
 
@@ -65,6 +68,7 @@ const EN = {
 		ch10En,
 		ch11En,
 		ch12En,
+		ch13En,
 	],
 };
 

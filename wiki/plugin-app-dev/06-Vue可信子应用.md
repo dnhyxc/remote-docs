@@ -74,7 +74,7 @@ export default defineConfig(({ mode }) => {
 
 ## 3. 根组件接收 bridge
 
-`src/types/host.ts`：复制第 3 章类型。
+`src/types/host.ts`：复制第 4 章类型。
 
 `src/App.vue`：
 

@@ -7,18 +7,19 @@ The current host API version on the main site is **`1.0.0`**. `hostApiRange` in 
 ## Reading order
 
 1. [Overview and selection](./01-总览与选型.md): first decide which kind of sub-app or plugin you are building.
-2. [Registry fields](./02-注册表字段全解.md): the meaning, default, and conflict rules of every manifest field.
-3. [HostBridge and permissions](./03-HostBridge与权限.md): every `api` method and parameter a plugin can receive.
-4. Follow the form that matches yours:
-   - [Trusted React sub-app](./04-React可信子应用.md)
-   - [Trusted Vue sub-app](./05-Vue可信子应用.md)
-   - [Multi-page and route-only sub-apps](./06-多页与仅路由子应用.md)
-   - [Untrusted iframe sub-app](./07-不可信iframe子应用.md)
-   - [Layout pages and product-area plugins](./08-布局页与产品区插件.md)
-   - [Extension-point plugins](./09-扩展点插件.md)
-   - [Standalone-window plugins](./10-独立窗插件.md)
-   - [Multi-expose plugin repository](./11-多expose插件仓.md)
-5. [Publish, list, and accept](./12-发布上架与验收.md)
+2. [Where the main site can host a plugin, and what you can get](./02-主站接入点与宿主能力.md): every real main-site page, every opening on that page, which kind of plugin belongs there, and which data and commands it can read.
+3. [Registry fields](./03-注册表字段全解.md): the meaning, default, and conflict rules of every manifest field.
+4. [HostBridge and permissions](./04-HostBridge与权限.md): every `api` method and parameter a plugin can receive.
+5. Follow the form that matches yours:
+   - [Trusted React sub-app](./05-React可信子应用.md)
+   - [Trusted Vue sub-app](./06-Vue可信子应用.md)
+   - [Multi-page and route-only sub-apps](./07-多页与仅路由子应用.md)
+   - [Untrusted iframe sub-app](./08-不可信iframe子应用.md)
+   - [Layout pages and product-area plugins](./09-布局页与产品区插件.md)
+   - [Extension-point plugins](./10-扩展点插件.md)
+   - [Standalone-window plugins](./11-独立窗插件.md)
+   - [Multi-expose plugin repository](./12-多expose插件仓.md)
+6. [Publish, list, and accept](./13-发布上架与验收.md)
 
 ## Fictional projects in this guide
 
@@ -40,7 +41,7 @@ The following are closed sets in the main-site source. Plugins may only choose f
 
 - Layout `layout`: currently only `english-learning`, matching the path prefix `/english-learning`.
 - Product area `areaMenu.area`: currently the host sidebar renders only `english-learning`.
-- Extension point `host.surface`: must be a point already registered in the host catalog, for example `ebook.read`, `english.vocab.card`, `knowledge.article`.
-- Slot `host.slot`: must be a slot name compiled for that point, for example `toolbar`, `drawer`, `panel`, `card-action`.
+- Extension point `host.surface`: must be a point already registered in the host catalog. Which main-site page and which place can host it is in chapter 2, section 1.
+- Slot `host.slot`: must be a real slot name of that point. What the user sees in each slot, and which payload the plugin should read, is in chapter 2.
 
 A plugin’s own `id`, title, `routePath`, `remoteName`, and `expose` may be chosen freely, but they must be unique across the whole manifest, and a layout plugin’s `routePath` must be a child path under the layout prefix.
