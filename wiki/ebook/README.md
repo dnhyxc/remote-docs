@@ -110,6 +110,7 @@
 | [听书互斥控制.md](./听书互斥控制.md)                                                 | **增量（本轮）**：电子书听书与选区朗读双向互斥控制——`useRef + useCallback` 状态暴露模式、`onBeforeSelectionSpeak` 钩子、`clearEpubTextSelection` 顶层选区清理修复、听书播放器方形图标统一 |
 | [EPUB选区滚动目标过滤.md](./EPUB选区滚动目标过滤.md) | **增量**：`isEpubReaderScrollTarget` 过滤阅读区滚动——仅 EPUB 阅读区滚动才关 PopBar / 清选区，问书 ScrollArea 贴底滚动勿误伤 |
 | [电子书助手流式补丁调度.md](./电子书助手流式补丁调度.md) | **增量**：电子书助手流式 `createStreamingMobxPatchScheduler` rAF 合并 + 原地属性变更，减少每 token 整页 observer 重渲染 |
+| [读书笔记接口.md](./读书笔记接口.md) | **主文档（2026-12-23）**：`ebook_reading_note` 实体与两步迁移、`SaveEbookReadingNoteDto`、`GET/PUT reading-notes/:bookId`、按书所有权校验与 upsert（挂载槽见 [../plugins/阅读页分栏槽.md](../plugins/阅读页分栏槽.md)） |
 
 - [EPUB划线自定义颜色.md](./EPUB划线自定义颜色.md) — 实现说明与代码对比
 - [../impact/EPUB划线自定义颜色选择器影响.md](../impact/EPUB划线自定义颜色选择器影响.md) — **影响点**：划线自定义色 ColorPicker、`#rrggbb(aa)` 持久化与 PopBar/想法侧栏波及面 |
@@ -128,6 +129,8 @@
   | [EPUB阅读器设置关闭.md](./EPUB阅读器设置关闭.md) | **增量**：阅读设置打开时点击左侧正文（含 iframe）关闭面板 |
   | [EPUB想法下划线同步.md](./EPUB想法下划线同步.md) | **增量**：下划线批注与监听拆分，修复保存/切章偶发白屏 |
   | [EPUB想法抽屉.md](./EPUB想法抽屉.md) | **已废弃归档**：全屏底部 Sheet 抽屉（组件已删，勿作实现依据） |
+  | [阅读页挂载迁移.md](./阅读页挂载迁移.md) | **本轮主文档（2026-12-24）**：阅读页 187 行删改的联邦接线（上下文发布、panel 预加载、命令绑定、会话订阅、右栏共存、关槽）统一交给 `useHostPointPage`，页面只留命令实现与四套节点 |
+  | [阅读页提示朝上.md](./阅读页提示朝上.md) | **增量（2026-12-23 第二轮）**：EPUB/PDF 顶栏 11 处提示与公开性开关统一改向上展开，阅读设置按钮补 `Tooltip` 且弹层打开时禁用；含完整前后对比与逐行注释 |
   | [../chat/助手分享栏.md](../chat/助手分享栏.md) | **关联**：助手分享底栏与 `useAssistantShare`（知识库 / 英语 / 电子书三端统一） |
   | [../knowledge/助手插入焦点.md](../knowledge/助手插入焦点.md) | **关联**：选区写入助手后聚焦与 IME 修复（知识库 + 电子书 MOKE 问书） |
 

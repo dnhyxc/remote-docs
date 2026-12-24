@@ -18,6 +18,8 @@ const DOC_PATHS = new Set([
 	'/update-info',
 	'/project-guide',
 	'/plugin-dev-guide',
+	'/plugin-app-dev',
+	'/mf-arch',
 	'/service-policy',
 	'/user-agreement',
 ]);

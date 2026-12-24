@@ -6,6 +6,9 @@
 
 | 文档 | 说明 |
 |------|------|
+| [文档站新址.md](./文档站新址.md) | **本轮（2026-12-24）**：`/plugin-app-dev` 与 `/mf-arch` 加入公开路径白名单，`PLUGIN_APP_DEV_PATH` + `getPluginAppDevAbsoluteUrl`，首页两处入口与插件宿主错误页引导统一切到新文档 |
+| [插件卡片图标放大.md](./插件卡片图标放大.md) | **本轮增量**：插件中心卡片图标 `size-5`→`size-7`，下架态由文字色改为整块 `opacity-50` |
+| [管理端地址统一.md](./管理端地址统一.md) | **管理后台 origin 单一来源（本轮增量）**：新增 `getAdminOrigin()`，统一知识库下架 Toast、书架违规遮罩、首页快捷入口与消息推送发送记录 4 处后台地址 |
 | [构建优化.md](../app/构建优化.md) | 前端打包优化：路由 `React.lazy` + `manualChunks` + mermaid 动态 `import()`、CSS 显式引入、Monaco/Prettier 懒加载、barrel 瘦身 |
 | [HTTP网络错误提示.md](../app/HTTP网络错误提示.md) | 网络错误 Toast |
 | [语音输入实现.md](./语音输入实现.md) | 语音输入（对话等） |

@@ -1,6 +1,6 @@
 # remote-docs
 
-Host **产品文档** MF Remote：更新信息 / 产品指南 / 插件开发手册 / 用户服务政策 / 用户服务协议。
+Host **产品文档** MF Remote：更新信息 / 产品指南 / 插件开发手册 / 插件与子应用开发指南 / 微前端架构实现与维护 / 用户服务政策 / 用户服务协议。
 
 | 项 | 值 |
 |---|---|
@@ -16,7 +16,9 @@ Host **产品文档** MF Remote：更新信息 / 产品指南 / 插件开发手�
 | `/home` | 独立预览首页 |
 | `/update-info` | 更新信息 |
 | `/project-guide` | 产品指南 |
-| `/plugin-dev-guide` | 插件开发手册 |
+| `/plugin-dev-guide` | 插件开发手册（保留，主站入口已切走） |
+| `/plugin-app-dev` | 插件与子应用开发指南 |
+| `/mf-arch` | 微前端架构实现与维护 |
 | `/service-policy` | 用户服务政策 |
 | `/user-agreement` | 用户服务协议 |
 
@@ -39,6 +41,8 @@ Host 外链（`get*AbsoluteUrl` → `openExternalUrl`）默认打开本独立站
 - `http://127.0.0.1:9013/update-info?lang=zh-CN&theme=…`
 - `http://127.0.0.1:9013/project-guide?…`
 - `http://127.0.0.1:9013/plugin-dev-guide?…`
+- `http://127.0.0.1:9013/plugin-app-dev?…`
+- `http://127.0.0.1:9013/mf-arch?…`
 - `http://127.0.0.1:9013/service-policy?…`
 - `http://127.0.0.1:9013/user-agreement?…`
 
@@ -46,13 +50,15 @@ Host 外链（`get*AbsoluteUrl` → `openExternalUrl`）默认打开本独立站
 
 ## Host registry
 
-`apps/backend/uploads/remotes/plugins-registry.json` 已挂五条（共用 `remoteDocs` / `./App` / `:9013`）：
+`apps/backend/uploads/remotes/plugins-registry.json` 已挂七条（共用 `remoteDocs` / `./App` / `:9013`）：
 
 | id | routePath |
 |---|---|
 | `remoteDocsUpdateInfo` | `/update-info` |
 | `remoteDocsProjectGuide` | `/project-guide` |
 | `remoteDocsPluginDevGuide` | `/plugin-dev-guide` |
+| `remoteDocsPluginAppDev` | `/plugin-app-dev` |
+| `remoteDocsMfArch` | `/mf-arch` |
 | `remoteDocsServicePolicy` | `/service-policy` |
 | `remoteDocsUserAgreement` | `/user-agreement` |
 

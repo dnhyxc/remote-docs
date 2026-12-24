@@ -6,10 +6,16 @@
 
 | 文档 | 说明 |
 |------|------|
+| [页面挂载Hook.md](./页面挂载Hook.md) | **现行挂载主文档（2026-12-24）**：`useHostPointPage` 把上下文发布、panel 预加载、命令绑定、页面槽关闭与四套节点组装收口到一处；配套 `hostPointPage.ts`、`useHostPointPage.smoke.ts`、`catalog.ts` 的 `trigger: 'icons'`、`HostPoint` labeled 样式分流。各业务页迁移见 [../ebook/阅读页挂载迁移.md](../ebook/阅读页挂载迁移.md)、[../english/英语页挂载迁移.md](../english/英语页挂载迁移.md)、[../knowledge/知识库挂载迁移.md](../knowledge/知识库挂载迁移.md) |
+| [../mf-arch/](../mf-arch/README.md) | **按源码复刻与维护**：01–04 全景/维护/API/落地；05–10 按调用链拆开冷启动、上屏、Bridge、样式隔离、扩展点、Vue 与 iframe |
 | [声明式扩展点.md](./声明式扩展点.md) | **当前扩展点主文档**：四种角色编译成槽、`stacks` 叠放、槽位会话、`HostPoint`、`command.ts` 与页面绑定的命令，以及 `modules:point` |
 | [统一point模块桥.md](./统一point模块桥.md) | **Remote 当前桥接契约**：统一 `PointModule` 五方法、页面上下文与槽位载荷、单词及电子书信号和命令，以及 `previewPoint` / `ebookPoint`；破坏性替换旧 `vocabDetail`、`vocabDetailImport`、`ebook` 专属模块。对应 `dnhyxc-ai-plugins` 未提交工作区：`point.ts`、三个单词插件、三个电子书插件、`routes.tsx`、`iframeHostClient.ts` |
 | [../ui/下拉菜单键盘高亮.md](../ui/下拉菜单键盘高亮.md) | 插件仓 `DropdownMenuItem`：`data-[highlighted]` → `data-highlighted`，修好键盘高亮 |
-| [阅读页扩展点.md](./阅读页扩展点.md) | **EPUB 阅读页当前接入**：`ebook.read` 由 `HostPoint` 画顶栏、图标和抽屉；`navigateToCfi`、`openThought` 绑在阅读页，`closeIdeasList` 在启动时绑定 |
+| [阅读页分栏槽.md](./阅读页分栏槽.md) | **首版主文档（2026-12-23 第一轮，历史快照）**：`ebook.read` 新增通用 `panel` 槽——目录编译 `kind: 'panel'`、`HostPoint` 直挂右栏、按槽 `ensurePlugin`、`panelOpen` 订阅与右栏互斥、`access.md` 与注册表文案。**互斥逻辑已被 [分栏笔记让位.md](./分栏笔记让位.md) 取代**，本篇保留首版前后对比作对照 |
+| [分栏笔记让位.md](./分栏笔记让位.md) | **现行主文档（2026-12-23 第二轮）**：`panel` 会话常驻、`notesConcealed` 只隐藏不卸载；`HostPoint` 增 `concealed`/`onReveal`、`useLayoutEffect` 上升沿收同栏、`revealNotes` 重显、删除 6 处 `closePoint` 与 `sidePanelSlotKey` |
+| [清单缓存去重.md](./清单缓存去重.md) | **本轮修复**：`writeRegistryCache` 内容相同即 return（不写不通知）、前端 `writeCache` 委托 kit、`loadPanelPlugins` 跳过 `activated` 并在订阅前首跑，断开 `ensurePlugin` → 拉清单 → 通知的请求环 |
+| [../english/生词页插件化.md](../english/生词页插件化.md) | **本轮关联**：生词列表页从宿主内置改为区域插件，按 `routePath` 查找；见 [../app/文档站新址.md](../app/文档站新址.md) 了解同轮文档站入口 |
+| [阅读页扩展点.md](./阅读页扩展点.md) | **EPUB 阅读页接入基线**：`ebook.read` 由 `HostPoint` 画顶栏、图标和抽屉；`navigateToCfi`、`openThought` 绑在阅读页，`closeIdeasList` 在启动时绑定。现行 `panel` 槽见 [阅读页分栏槽.md](./阅读页分栏槽.md)，现行右栏共存见 [分栏笔记让位.md](./分栏笔记让位.md) |
 | [单词详解插件接入.md](./单词详解插件接入.md) | 单词详解、详解列表、手动导入三个 Remote 的注册、预览、导航与发布；当前宿主 API 以 `api.modules.point` 为准 |
 | [电子书宿主表面插件.md](./电子书宿主表面插件.md) | 阅读页早期 Host Surface 快照。现行挂载是 `HostPoint`，以阅读页扩展点为准 |
 | [学习页扩展点.md](../english/学习页扩展点.md) | 英语学习各页的角色、上下文和抽屉。叠放在 `stacks`，词库列表由页面上的 `HostPoint` 画 |
@@ -39,7 +45,7 @@
 | [远程插件HMR.md](./远程插件HMR.md) | Remote 开发态刷新与模块脚本加载问题 |
 | [插件生命周期共置.md](./插件生命周期共置.md) | 生命周期钩子与 Fast Refresh 兼容 |
 | [插件入口缓存失效.md](./插件入口缓存失效.md) | `version@manifestHash` 入口缓存破坏与桌面端更新 |
-| [模块联邦清单去重.md](./模块联邦清单去重.md) | manifest 去重与 remoteEntry 直连优化 |
+| [模块联邦清单去重.md](./模块联邦清单去重.md) | manifest 去重与 remoteEntry 直连优化（Remote 入口层；注册表 `localStorage` 写入去重见 [清单缓存去重.md](./清单缓存去重.md)） |
 
 ## 界面、主题与偏好
 

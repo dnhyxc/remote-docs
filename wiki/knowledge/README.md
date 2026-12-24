@@ -4,6 +4,12 @@
 
 ---
 
+## 本轮迁移（2026-12-24）
+
+| 文档 | 说明 |
+|------|------|
+| [知识库挂载迁移.md](./知识库挂载迁移.md) | `usePointContext` + 两个 `closePoint` effect + 两处 `HostPoint` 收敛为一次 `useHostPointPage` 调用；`labeled` 与「留言」标题交给 hook 入参 |
+
 ## 总览与权威长文
 
 | 文档 | 说明 |

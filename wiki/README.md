@@ -11,14 +11,15 @@
 | 目录                         | 说明                                    | 入口                                                                                                                                     |
 | ---------------------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | [`chat/`](./chat/)           | 主站对话、分享、联网、附件              | [chat/README.md](./chat/README.md)                                                                                                       |
-| [`knowledge/`](./knowledge/) | 知识库、RAG、文档助手                   | [knowledge/README.md](./knowledge/README.md)                                                                                             |
-| [`english/`](./english/)     | 英语学习（词包、收藏、TTS、Agent）      | [english/README.md](./english/README.md)                                                                                                 |
+| [`knowledge/`](./knowledge/) | 知识库、RAG、文档助手                   | [knowledge/README.md](./knowledge/README.md)、[knowledge/知识库挂载迁移.md](./knowledge/知识库挂载迁移.md) |
+| [`english/`](./english/)     | 英语学习（词包、收藏、TTS、Agent）      | [english/README.md](./english/README.md)、[english/英语页挂载迁移.md](./english/英语页挂载迁移.md)、[english/生词页插件化.md](./english/生词页插件化.md) |
 | [`cos/`](./cos/)             | 腾讯云 COS 上传与 `/ext-cos/` 展示      | [cos/README.md](./cos/README.md)                                                                                                         |
-| [`llm/`](./llm/)             | 大模型接入（硅基、`createLlm`、设置页） | [llm/README.md](./llm/README.md)                                                                                                         |
+| [`llm/`](./llm/)             | 大模型接入（硅基、`createLlm`、设置页） | [llm/README.md](./llm/README.md)、[llm/关闭思考参数适配.md](./llm/关闭思考参数适配.md)                                                                                                         |
 | [`ops/`](./ops/)             | 部署、Nginx、本地上传目录               | [ops/README.md](./ops/README.md)                                                                                                         |
-| [`app/`](./app/)             | 前端壳层（构建、网络、文件选择）        | [app/README.md](./app/README.md)                                                                                                         |
+| [`app/`](./app/)             | 前端壳层（构建、网络、文件选择）        | [app/README.md](./app/README.md)、[app/文档站新址.md](./app/文档站新址.md)、[app/插件卡片图标放大.md](./app/插件卡片图标放大.md) |
 | [`admin/`](./admin/)         | 运营后台（`dnhyxc-ai-admin`：分享管理、笔记预览、PM2 服务日志、后台布局） | [admin/README.md](./admin/README.md)                                                                                  |
-| [`plugins/`](./plugins/)    | 插件/微前端系统（MF、声明式扩展点、插件开发） | [plugins/README.md](./plugins/README.md)                                                                                     |
+| [`plugins/`](./plugins/)    | 插件/微前端系统（MF、声明式扩展点、插件开发） | [plugins/README.md](./plugins/README.md)、[plugins/页面挂载Hook.md](./plugins/页面挂载Hook.md)、[plugins/阅读页分栏槽.md](./plugins/阅读页分栏槽.md)、[plugins/分栏笔记让位.md](./plugins/分栏笔记让位.md)、[plugins/清单缓存去重.md](./plugins/清单缓存去重.md) |
+| [`mf-arch/`](./mf-arch/)    | 微前端架构实现与维护（原理、维护、API、落地与调用链） | [mf-arch/README.md](./mf-arch/README.md) |
 | [`tauri/`](./tauri/)         | Tauri 桌面特性（窗口、菜单、全屏）      | [tauri/Tauri窗口缩放揭示.md](./tauri/Tauri窗口缩放揭示.md)                                                                 |
 | [`auth/`](./auth/)           | 认证登录（路由守卫、单端互踢、SecretInput）      | [auth/README.md](./auth/README.md)、[auth/JWT策略单例.md](./auth/JWT策略单例.md)、[auth/路由认证.md](./auth/路由认证.md)、[auth/登录单端互踢.md](./auth/登录单端互踢.md)  |
 | [`style/`](./style/)         | 样式隔离（@scope、Portal、qiankun）    | [style/样式隔离实现.md](./style/样式隔离实现.md)                                                     |
@@ -29,10 +30,10 @@
 | [`mermaid/`](./mermaid/)     | Mermaid 围栏与预览                      | [mermaid/Markdown缩放与预览.md](./mermaid/Markdown缩放与预览.md)                                                           |
 | [`tools/`](./tools/)         | `@dnhyxc-ai/markdown-kit` / `richtext-kit` | [tools/索引.md](./tools/索引.md)                                                                                                    |
 | [`react/`](./react/)         | React Hooks 专题                        | 按文件名检索                                                                                                                             |
-| [`setting/`](./setting/)     | 设置页（系统快捷键、主题色等）          | [setting/README.md](./setting/README.md)                                                                                                 |
+| [`setting/`](./setting/)     | 设置页（系统快捷键、主题色、消息推送等） | [setting/README.md](./setting/README.md)、[setting/消息推送.md](./setting/消息推送.md)                                                      |
 | [`meta/`](./meta/)           | 发布与更新同步                          | [meta/README.md](./meta/README.md)、[meta/更新信息只看最新.md](./meta/更新信息只看最新.md)                                                                     |
 | [`pay/`](./pay/)             | Stripe 会员充值、开通与到期             | [pay/Stripe会员计费.md](./pay/Stripe会员计费.md)、[pay/会员激活钩子.md](./pay/会员激活钩子.md) |
-| [`ebook/`](./ebook/)         | 电子书书架、EPUB/PDF 阅读与进度         | [ebook/README.md](./ebook/README.md)、[ebook/书籍违规下架.md](./ebook/书籍违规下架.md)、[ebook/前台删除标记.md](./ebook/前台删除标记.md) |
+| [`ebook/`](./ebook/)         | 电子书书架、EPUB/PDF 阅读与进度         | [ebook/README.md](./ebook/README.md)、[ebook/书籍违规下架.md](./ebook/书籍违规下架.md)、[ebook/前台删除标记.md](./ebook/前台删除标记.md)、[ebook/读书笔记接口.md](./ebook/读书笔记接口.md)、[ebook/阅读页提示朝上.md](./ebook/阅读页提示朝上.md)、[ebook/阅读页挂载迁移.md](./ebook/阅读页挂载迁移.md) |
 | [`ideas/`](./ideas/)         | **规划态**功能实现思路（架构/流程图）   | [ideas/README.md](./ideas/README.md)                                                                                                     |
 | [`agent/`](./agent/)         | Agent 通用调用与业务消息分表            | [agent/README.md](./agent/README.md)                                                                                                     |
 | [`impact/`](./impact/)       | 跨功能改动影响面分析                    | [impact/README.md](./impact/README.md)                                                                                                   |
@@ -72,6 +73,7 @@
 | 听书/朗读 loading 时 Touch Bar 仍可点 / 连点导致条状态错乱 | [ebook/EPUB听书触控栏加载.md](./ebook/EPUB听书触控栏加载.md) |
 | 每日阅读朗读不从暂停处继续 / 正文不跟读高亮 / 当前句没有中文 | [english/每日阅读逐句播放.md](./english/每日阅读逐句播放.md) |
 | 存量每日阅读篇没有逐句中文 / 句译条数对不上不显示          | [english/每日阅读句译补齐.md](./english/每日阅读句译补齐.md)                                                                |
+| 每日阅读点词没有中文 / 后半句或虚词缺释义 / 旧篇句界对不齐 | [english/逐词释义对齐补齐.md](./english/逐词释义对齐补齐.md)（服务端词表 + 等长中文数组 + 虚词兜底 + 存量打开补齐） |
 | 电子书听书与选区朗读同时出声 / 互斥异常                           | [ebook/听书互斥控制.md](./ebook/听书互斥控制.md)                                                                             |
 | 删除的书又出现在书架 / 直链提示「书籍已删除」 / 分类角标不下降    | [ebook/前台删除标记.md](./ebook/前台删除标记.md) §11 排查速查 + [ebook/书籍违规下架.md](./ebook/书籍违规下架.md)             |
 | 打开已删除/下架的书仍渲染正文 / 想法划线连弹错误                  | [ebook/阅读页不可读拦截.md](./ebook/阅读页不可读拦截.md)                                                                       |
@@ -214,7 +216,7 @@
 | 今日记词无词可抽 / 时间不对                                       | [english/每日记词实现.md](./english/每日记词实现.md) §9                                                                |
 | 每日阅读没有当天篇目 / 手动生成如何停止 / 定时档位在哪配 | [english/每日阅读生成调度.md](./english/每日阅读生成调度.md)（队列调度与双档位）· [english/每日阅读前端.md](./english/每日阅读前端.md)（轮询与停止交互）· [english/每日阅读流式生成.md](./english/每日阅读流式生成.md)（SSE 流式生成、断线续订与生成历史，2026-10-19 起生效）· [english/每日阅读生成加固.md](./english/每日阅读生成加固.md)（429 重试与词级补释义）· [english/每日阅读界面重构.md](./english/每日阅读界面重构.md)（设置页/详情页组件化） |
 | 每日阅读手动生成转圈太久 / 断网后进度丢失 / 想查看生成历史 | [english/每日阅读流式生成.md](./english/每日阅读流式生成.md)（ManualRun 生产者 + seq 重放 + 半成品落库 + 历史表） |
-| 每日阅读生成撞 429 直接失败 / 补释义挂错句 / 历史看不到档位 | [english/每日阅读生成加固.md](./english/每日阅读生成加固.md)（词级缺词槽位对位 + 档位随 pending 落库）· [english/每日阅读限流降级.md](./english/每日阅读限流降级.md)（429 按智谱业务码分级 + Retry-After/full jitter 退避 + 1305 冷却降级备用模型，2026-11-03 起生效） |
+| 每日阅读生成撞 429 直接失败 / 补释义挂错句 / 历史看不到档位 | [english/每日阅读生成加固.md](./english/每日阅读生成加固.md)（词级缺词槽位对位 + 档位随 pending 落库）· [english/每日阅读限流降级.md](./english/每日阅读限流降级.md)（429 按智谱业务码分级 + Retry-After/full jitter 退避 + 1305 冷却降级备用模型，2026-11-03 起生效）· [english/逐词释义对齐补齐.md](./english/逐词释义对齐补齐.md)（2026-12-23 起释义改为服务端词表 + 等长中文数组 + 存量补齐） |
 | 每日阅读设置页/详情页文件过大 / 流式渲染卡顿 / 详情页想换篇 | [english/每日阅读界面重构.md](./english/每日阅读界面重构.md)（GenerateBar 等组件化拆分 + store 批量冲刷节流 + 详情页双栏阅读列表 + ArticleHeader 头栏常驻） |
 | 每日阅读档位想每次都不同 / 保存随机后又变回固定档 | [english/每日阅读随机档位.md](./english/每日阅读随机档位.md)（StoredProfile 保留 random + 生成时 resolveProfile 抽档 + 抽到值写入 extras） |
 | 每日阅读自动生成时间想改 / 改了整点不生效 / 启动补错日期 | [english/每日阅读自定义入队时间.md](./english/每日阅读自定义入队时间.md)（autoHour 列 + hourInShanghai/duePublishDate + registerScheduler 换 cron + 改点补队） |
@@ -374,6 +376,20 @@
 | 运营后台分享列表删不掉 / 提示「分享不存在」 | [admin/分享记录删除.md](./admin/分享记录删除.md)（`resolveScope` + `createdBy` 作用域 + 先查后删） |
 | 运营后台笔记详情排版与前台不一致 / 超长笔记打开卡顿 | [admin/笔记详情富文本预览.md](./admin/笔记详情富文本预览.md)（`NotePreview` + `WindowedNotePreview` + 80 块阈值） |
 | 运营后台长表格/长代码把页面撑出横向滚动条 | [admin/长内容横向溢出修复.md](./admin/长内容横向溢出修复.md)（`min-w-0` + ScrollArea 内容层 `display:block` + 表格就地横滚） |
+| 怎么改告警收件邮箱 / 下架申诉邮箱 / 测发通知 / 查发送记录 | [setting/消息推送.md](./setting/消息推送.md)（`site_notify_setting` 单行配置 + 超管设置页 `/setting/notify` + `GET /settings/notify/contact` 公开只读 + 书架/阅读页/知识库下架 Toast 动态邮箱） |
+| 日推连续失败没收到告警 / 告警发给了谁 / 会不会重复发 | [english/日推耗尽告警.md](./english/日推耗尽告警.md)（`giveUp()` 达 5 次与 `reconcileDue()` 巡检补发 + `NotifyService.notifyDailyReadingExhausted()` 幂等 + SMTP 异常吞掉） |
+| 管理后台地址怎么改 / 开发环境点首页管理端跳到线上 | [app/管理端地址统一.md](./app/管理端地址统一.md)（`getAdminOrigin()` 统一 dev/prod 后台 origin，4 处入口共用） |
+| 朗读设置加载中文案跟随语言 / 加载态排版 | [setting/朗读设置加载态.md](./setting/朗读设置加载态.md)（`t('common.loading')` 替代硬编码 `Loading`） |
+| 阅读页插件正文想进右栏而不是抽屉 / 新增同类插件还要改主项目 | [plugins/阅读页分栏槽.md](./plugins/阅读页分栏槽.md)（`ebook.read` 的 `panel` 槽、`HostPoint` 直挂 `PluginHostPage`、按槽 `ensurePlugin` 与右栏互斥） |
+| 按书读书笔记怎么存 / 换书或换账号会串吗 / HTML 为什么用 longtext | [ebook/读书笔记接口.md](./ebook/读书笔记接口.md)（`ebook_reading_note` 唯一索引 + 两步迁移 + `GET/PUT reading-notes/:bookId` + 书所有权校验） |
+| 切换硅基/智谱/DeepSeek 后思考参数失效或反而打开思考 | [llm/关闭思考参数适配.md](./llm/关闭思考参数适配.md)（`thinkingOffKwargs` 按厂商改写、`omitThinkingKwargs` 清旧字段、OCR 例外） |
+| 切去问书再回笔记内容丢失 / 笔记按钮被盖住却显示按下 / 右栏反复抢栏 | [plugins/分栏笔记让位.md](./plugins/分栏笔记让位.md)（`concealed`/`onReveal` + `useLayoutEffect` 上升沿 + `hidden`/`inert` 常驻容器，删除 6 处 `closePoint`） |
+| 打开阅读页后插件清单请求不停 / 插件反复 activate | [plugins/清单缓存去重.md](./plugins/清单缓存去重.md)（`writeRegistryCache` 内容相同即 return、`writeCache` 委托 kit、`activated` 跳过与订阅前首跑） |
+| 阅读页顶栏提示被正文遮挡 / 阅读设置按钮没有文字提示 / 插件图标提示方向不一致 | [ebook/阅读页提示朝上.md](./ebook/阅读页提示朝上.md)（11 处 `side` 与 `tooltipSide` 改 `top`、设置按钮外包 `Tooltip` 且 `disabled={open}`、`HostPoint` 同步） |
+| 页面要接新扩展点 / 页面侧到底留哪几套入口 / 离开页面该关哪些槽 | [plugins/页面挂载Hook.md](./plugins/页面挂载Hook.md)（`useHostPointPage` 四套节点、`isPageSlot`/`closePageSlots`、订阅前首跑与 `activated` 跳过、`.smoke.ts` 自检） |
+| 阅读页/知识库/英语各页怎么迁到统一挂载 / 词库列表抽屉按钮为什么改了 | [ebook/阅读页挂载迁移.md](./ebook/阅读页挂载迁移.md)、[knowledge/知识库挂载迁移.md](./knowledge/知识库挂载迁移.md)、[english/英语页挂载迁移.md](./english/英语页挂载迁移.md)（各页 `usePointContext` + 手工 `HostPoint` 收敛为 `useHostPointPage`，底栏 props 由 `pointId` 改 `toolbar`） |
+| 生词页变插件后面包屑父级不对 / 插件下架后生词入口还在 / 侧栏卡片配色 | [english/生词页插件化.md](./english/生词页插件化.md)（`findAreaPluginByRoute` + `useAreaPlugins`、内置 `Words.tsx` 删除、`bank` 面包屑分流、`words` 渐变） |
+| 插件开发文档与架构文档入口在哪 / 未登录能不能看 / 首页开发指南跳到哪 | [app/文档站新址.md](./app/文档站新址.md)（`/plugin-app-dev`、`/mf-arch` 白名单与 `getPluginAppDevAbsoluteUrl`，首页与错误页引导切换） |
 
 ---
 

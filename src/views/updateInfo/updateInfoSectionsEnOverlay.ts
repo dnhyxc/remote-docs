@@ -2434,4 +2434,69 @@ export const UPDATE_INFO_BULLETS_EN: Record<
 		description:
 			'While the knowledge base is rebuilding in the background, you can change the vector model or collection and save again. The current pass stops between documents, then continues with the last saved settings. Until rebuilding finishes, leftover collections stay searchable. If you save a document and change the model before its vectors finish writing, the text is kept and another pass brings that document onto the latest settings.',
 	},
+	's25-124': {
+		title: 'Super admin notification settings and one contact email',
+		description:
+			'Super admins can maintain one recipient email under Settings → Notifications for both system alerts and public appeal contact, send a test email first, and open the admin console to review send history. After saving, the contact email shown in book takedown notices on the bookshelf and reader, as well as in knowledge document takedown hints, updates immediately without a frontend release. The appeal email is publicly readable even when signed out. Regular accounts do not see the menu and are rejected if they open the page or call the save API directly.',
+	},
+	's25-125': {
+		title: 'Automatic email alerts when daily reading generation is exhausted',
+		description:
+			'After the daily reading passage fails five times in a row, an alert email is sent to the super admin recipient with the date in the subject, the failure count and reason in the body, and a pointer to manual regeneration in the admin console. If delivery fails at that moment, a scheduled check retries later. At most one alert succeeds per date and attempt round, and mail failures do not affect the existing daily reading states or retry logic.',
+	},
+	's25-126': {
+		title: 'Unified admin console entry addresses',
+		description:
+			'The admin link in knowledge takedown hints, the bookshelf takedown button, the home quick link, and the send history entry in notification settings now all open the matching backend address for the current environment. In development the home quick link no longer jumps to the production backend; production destinations are unchanged.',
+	},
+	's25-127': {
+		title: 'Reading settings loading text follows the interface language',
+		description:
+			'While cloud reading preferences are loading, the hint now follows the interface language and shows "Loading..." in English or the Chinese equivalent, aligned with the form below. English users no longer see a hardcoded Chinese loading label.',
+	},
+	's25-128': {
+		title: 'Complete word-by-word Chinese in daily readings, with older articles backfilled',
+		description:
+			'Newly generated daily passages now provide a Chinese gloss for every English word along the same sentence boundaries used by playback, including short words such as a, the, and of. Tapping a word no longer leaves the second half of a sentence or small words without a gloss. Opening an older article with missing glosses triggers one silent background backfill that saves the result; if backfill fails, existing glosses stay intact and reading is unaffected. The desktop app is updated to 1.0.240 alongside this release.',
+	},
+	's25-129': {
+		title: 'Reading notes and a shared side-panel entry on the reader',
+		description:
+			'The EPUB reader header now has a shared side-panel entry, with plugin icons placed before All Thoughts. Clicking one opens the plugin in the resizable right side panel instead of a bottom sheet, so the book text stays visible. Switching to the assistant or thoughts only hides the note temporarily; coming back keeps its content, and the two never appear side by side. Reading notes are saved per signed-in account and per book, with one note per book so switching books or accounts never mixes them up. Rich text formatting and preview are supported: books with a saved note open in preview mode, while books that have never been saved open in edit mode.',
+	},
+	's25-130': {
+		title: 'Thinking-off parameters adapt to the active model gateway',
+		description:
+			'Knowledge Q&A, assistant streaming, and tool-chaining calls now send the thinking-off parameter supported by the actual gateway, whether SiliconFlow, Zhipu, or DeepSeek. This fixes cases where the previously shared Zhipu-only field failed to disable thinking on some models, or accidentally turned thinking on when another field was misread. Image recognition models are unaffected and all other conversation parameters stay the same.',
+	},
+	's25-131': {
+		title: 'Reading notes survive a detour through the assistant',
+		description:
+			'If you open the assistant, a thought detail, or the thought list while writing a reading note, the note is only hidden, not closed. Click the note icon again or dismiss the assistant to return to exactly where you were, with unsaved text, formatting, and the cursor intact. While covered, the note icon no longer looks pressed; clicking it only brings the note back. Switching books, leaving the reader, or moving to PDF still closes the note as before.',
+	},
+	's25-132': {
+		title: 'Reader header hints move upward, settings gains a hint',
+		description:
+			'All hints on the EPUB and PDF reader headers now appear above their buttons instead of being covered by the book text or the right side panel; delay, spacing, and shadow stay the same. The Reading settings button also gets a hint matching the other buttons, and the hint steps aside while the settings panel is open so it never fights for focus. Plugin icons in the same header now use the same direction.',
+	},
+	's25-133': {
+		title: 'More reliable loading of reader side-panel plugins',
+		description:
+			'When you open an EPUB, side-panel plugins refresh and activate only when the module list actually changes; already-active ones are not initialized again, which avoids the stutter caused by repeatedly fetching the same list in the background. If the list or a plugin toggle arrives a little later, one extra load still runs, so an icon never appears without its content behind it.',
+	},
+	's25-134': {
+		title: 'Vocabulary book entries follow their source and hide when disabled',
+		description:
+			'Opening the vocabulary page from daily reading or from English Collections now shows the correct parent entry in the breadcrumb instead of always pointing to Daily Reading. The vocabulary page is now provided by a module in the Plugin Center: disabling it hides the vocabulary button in articles, selection-based collection, and the sidebar card together, and enabling it brings them back. The vocabulary card also gets its own teal-blue color so it stands out from other plugin cards.',
+	},
+	's25-135': {
+		title: 'Plugin development docs and architecture docs are live',
+		description:
+			'Two new publicly readable documentation sites are available: one explains how to build plugin apps, and the other explains how the micro-frontend architecture works. Both open without signing in and follow the current interface language. The plugin-development entry on the home page and the Developer guide button shown when a plugin fails to load now open the new plugin-app development docs.',
+	},
+	's25-136': {
+		title: 'Clearer icons on Plugin Center cards',
+		description:
+			'Card icons are one size larger, and custom SVG icons now match the built-in icons in size. Delisted cards fade as a whole, so even colorful icons clearly read as disabled. Card layout and the enable switch behave exactly as before.',
+	},
 };

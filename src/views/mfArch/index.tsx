@@ -1,0 +1,95 @@
+import { Boxes } from 'lucide-react';
+import { useMemo } from 'react';
+import { DocToc, parseMarkdownToc } from '@/components/design/DocToc';
+import { Header } from '@/components/design/Header';
+import Markdown from '@/components/design/Markdown';
+import { useI18n } from '@/i18n';
+import readmeZh from '../../../wiki/mf-arch/README.md?raw';
+import ch01Zh from '../../../wiki/mf-arch/01-实现原理.md?raw';
+import ch02Zh from '../../../wiki/mf-arch/02-维护指南.md?raw';
+import ch03Zh from '../../../wiki/mf-arch/03-API方法参考.md?raw';
+import ch04Zh from '../../../wiki/mf-arch/04-跨项目落地手册.md?raw';
+import ch05Zh from '../../../wiki/mf-arch/05-冷启动到路由就绪.md?raw';
+import ch06Zh from '../../../wiki/mf-arch/06-插件上屏完整路径.md?raw';
+import ch07Zh from '../../../wiki/mf-arch/07-Bridge与权限如何裁剪.md?raw';
+import ch08Zh from '../../../wiki/mf-arch/08-样式隔离与Portal如何生效.md?raw';
+import ch09Zh from '../../../wiki/mf-arch/09-扩展点从目录到上屏.md?raw';
+import ch10Zh from '../../../wiki/mf-arch/10-Vue挂载与iframe握手.md?raw';
+import readmeEn from '../../../wiki/mf-arch/en-US/README.md?raw';
+import ch01En from '../../../wiki/mf-arch/en-US/01-实现原理.md?raw';
+import ch02En from '../../../wiki/mf-arch/en-US/02-维护指南.md?raw';
+import ch03En from '../../../wiki/mf-arch/en-US/03-API方法参考.md?raw';
+import ch04En from '../../../wiki/mf-arch/en-US/04-跨项目落地手册.md?raw';
+import ch05En from '../../../wiki/mf-arch/en-US/05-冷启动到路由就绪.md?raw';
+import ch06En from '../../../wiki/mf-arch/en-US/06-插件上屏完整路径.md?raw';
+import ch07En from '../../../wiki/mf-arch/en-US/07-Bridge与权限如何裁剪.md?raw';
+import ch08En from '../../../wiki/mf-arch/en-US/08-样式隔离与Portal如何生效.md?raw';
+import ch09En from '../../../wiki/mf-arch/en-US/09-扩展点从目录到上屏.md?raw';
+import ch10En from '../../../wiki/mf-arch/en-US/10-Vue挂载与iframe握手.md?raw';
+import { nestPluginAppDevToc } from '@/views/pluginAppDev/assemble';
+import { assembleMfArch } from './assemble';
+
+const ZH = {
+	readme: readmeZh,
+	chapters: [
+		ch01Zh,
+		ch02Zh,
+		ch03Zh,
+		ch04Zh,
+		ch05Zh,
+		ch06Zh,
+		ch07Zh,
+		ch08Zh,
+		ch09Zh,
+		ch10Zh,
+	],
+};
+
+const EN = {
+	readme: readmeEn,
+	chapters: [
+		ch01En,
+		ch02En,
+		ch03En,
+		ch04En,
+		ch05En,
+		ch06En,
+		ch07En,
+		ch08En,
+		ch09En,
+		ch10En,
+	],
+};
+
+export default function MfArchPage() {
+	const { t, locale } = useI18n();
+	const pack = locale === 'en-US' ? EN : ZH;
+	const markdown = useMemo(
+		() => assembleMfArch(pack.readme, pack.chapters),
+		[pack],
+	);
+	const toc = useMemo(
+		() => nestPluginAppDevToc(parseMarkdownToc(markdown)),
+		[markdown],
+	);
+	const tocLabel = locale === 'en-US' ? 'Contents' : '目录';
+
+	return (
+		<div className="relative flex h-full min-h-0 w-full flex-col overflow-hidden text-textcolor">
+			<Header
+				title={t('route.mfArch.title')}
+				icon={Boxes}
+				iconClassName="size-5 shrink-0 text-sky-400"
+			/>
+			<DocToc toc={toc} label={tocLabel}>
+				<main className="mx-auto w-full max-w-4xl p-4">
+					<Markdown
+						markdown={markdown}
+						documentIdentity={`mf-arch-${locale}`}
+						withScrollArea={false}
+					/>
+				</main>
+			</DocToc>
+		</div>
+	);
+}

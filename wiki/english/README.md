@@ -2,6 +2,13 @@
 
 路径：`apps/frontend/src/views/english-learning/`、`apps/backend/src/services/english-learning/`、`agent/`。
 
+## 本轮挂载与插件化（2026-12-24）
+
+| 文档 | 说明 |
+|------|------|
+| [英语页挂载迁移.md](./英语页挂载迁移.md) | **主文档**：词库页、经典库页、收藏两页、错题两页、日推列表页统一改用 `useHostPointPage`；`FavoritesPanelFooter` / `MistakesPanelFooter` 的 `pointId` 改为 `toolbar?: ReactNode`；词库列表抽屉改由目录 `trigger: 'icons'` 生成文字触发器 |
+| [生词页插件化.md](./生词页插件化.md) | **主文档**：`findAreaPluginByRoute` + `useAreaPlugins` 按 `routePath` 判定生词能力，删除内置 `Words.tsx` 与路由，`bank` 参数分流面包屑父级，侧栏新增 `words` 渐变 |
+
 ## 入口与总览
 
 | 文档 | 说明 |
@@ -160,6 +167,7 @@
 | [点词弹层复制按钮.md](./点词弹层复制按钮.md) | **点词弹层复制按钮（当前生效）**：`WordLine` 新增可选 `copy` 属性（默认关闭，文末单词列表不受影响）、复制后对勾反馈 1 秒自动复原、卸载清理定时器、复用既有 `copyToClipboard` 与 `common.copy/copied` 词条（含改动前/后对比与逐行注释） |
 | [点词悬浮指针化.md](./点词悬浮指针化.md) | **点词悬浮指针化（当前生效）**：`GlossSentence` 新增 `hoverKey` 状态，词按钮 `onPointerEnter/Leave`（函数式更新只清自己）+ 整句 `onPointerLeave` 兜底，高亮由 `hoverKey === key` 计算并保留 `open` 优先级，替代 ScrollArea / 两端对齐正文里易粘住的 CSS `:hover`（含改动前/后对比与逐行注释） |
 | [学习助手首屏文案精简.md](./学习助手首屏文案精简.md) | **助手首屏文案精简（当前生效）**：`englishLearning.intro` 中英同步压缩（中文 96→57 字、英文 60→30 词），删去左侧七类内容罗列，保留「能问什么 / 能帮什么 / 收藏与错题先确认 / 快捷意图随下次发送」四个信息点；仅改值不改键（含改动前/后对比与逐行注释） |
+| [日推耗尽告警.md](./日推耗尽告警.md) | **日推耗尽自动告警（本轮增量）**：`giveUp()` 达 5 次与 `reconcileDue()` 巡检补发两条触发点、`NotifyService.notifyDailyReadingExhausted()` 幂等发信、SMTP 故障只记日志不外抛（含改动前/后对比、逐行注释与 Mermaid 架构/时序图） |
 | [每日阅读日推失败上限.md](./每日阅读日推失败上限.md) | **系统日推失败上限与尝试账本（当前生效）** |：`MAX_ATTEMPTS=5` 与 BullMQ `attempts` 同值、`attempt_count`/`last_error` 主表列、`english_daily_reading_attempts` 逐次尝试账本（入队/开始/结束/耗时/Token/结果/原因 + `(publish_date, attempt_no)` 唯一）、耗尽即停并报 `exhausted`、每 15 分钟 `reconcile-due` 巡检只补今天/明天、内部补生成接口 `POST /internal/daily-reading/backfill`（`x-internal-token` + `timingSafeEqual` + `resetAttempts` + `BACKFILL_PRIORITY=10`）、`list` 只读且三态收敛、前端去重试按钮并改为最长 10 分钟自动轮询（含改动前/后对比与逐行注释） |
 | [每日阅读随机档位.md](./每日阅读随机档位.md) | **随机档位（当前生效）**：`StoredProfile` 四字段保留 `'random'`、`normalizeProfile` 不把随机收成默认、`resolveProfile` 生成时逐字段均匀抽档；实体与设置读写类型随改成 `StoredProfile`；前端 `Exclude<..., 'random'>` 收敛显示类型、`startRun` 遇随机置空、`ProfileFields`/`OptionRow` 随机选项、i18n `random` 键（含改动前/后对比与逐行注释） |
 | [每日阅读自定义入队时间.md](./每日阅读自定义入队时间.md) | **自定义入队整点（当前生效）**：`autoHour` 迁移与实体列、`hourInShanghai`/`duePublishDate` 计算应补日期、`registerScheduler` 同一 scheduler id 换 cron、保存后重注册并在已过整点时补队、`parseAutoHour` 校验、`HourPicker` 0–23 整点下拉、设置页 `autoHour/savedAutoHour` 脏检查与恢复默认（含改动前/后对比与逐行注释） |
@@ -176,6 +184,7 @@
 | [整篇朗读分段重试.md](./整篇朗读分段重试.md) | **整篇朗读分段与容错**：首句领读 + 按空行段落合成（`leadThenParagraphs`）、单段 400ms 重试一次、`CloudTtsSegmentError` 断点本机续播、`daily_reading_<id>` 缓存域（含改动前/后对比与逐行注释） |
 | [每日阅读逐句播放.md](./每日阅读逐句播放.md) | **逐句播放（当前生效，取代上一条的朗读策略）**：后端 `pickSentenceZh` 中英句数全等才产出 `extras.sentenceZh`、`withSentenceZh` 两处落库挂句译；前端 `playSentences.ts` 句模型与 TTS cadence 同源切句、`playSentenceCount`/`alignBodyZhHeuristic` 条数校验兜底；详情页 `PlayStatus` 三态 + 播放世代、`startArticlePlay`/`togglePlay`、`data-si` 跟随滚动、`PlaySentenceRun` 当前句译文；`cloudSingleUtterance` 换取句级进度；`pausePlaybackSoft`/`resumePlaybackSoft` 软暂停续播与 MediaSession 锁修复；顶栏「逐句中文」开关与 `DailyPlayIconButton` 四态图标（含改动前/后对比与逐行注释） |
 | [每日阅读句译补齐.md](./每日阅读句译补齐.md) | **句译补齐（播放句界对齐 + 存量按需 LLM 补齐，2026-12-12）**：后端新增 `reading-play-sentences.ts`（搬前端 `stripMarkdownForTts`/`buildSentenceOffsetSpans` 同规则），`pickSentenceZh` 改用 `playAlignedSentences` 切句；`withSentenceZh` 两阶段（bodyZh 对齐 → `fillSentenceZh` LLM 等长 JSON，`parseSentenceZhList` 严格校验）；`ensureSentenceZh` 存量篇打开详情补齐写回 + `sentenceZhInflight` 单进程去重；前端 `Detail.tsx` 静默触发、采纳前二次校验长度（含改动前/后对比与逐行注释） |
+| [逐词释义对齐补齐.md](./逐词释义对齐补齐.md) | **逐词释义对齐与存量补齐（2026-12-23 当前生效，取代上一条及《每日阅读生成加固》中的旧词级协议）**：词表由服务端 `playAlignedSentences` + `passageWords` 给出，模型只回 `{"g":[{"i":1,"zh":[]}]}` 等长中文数组（`temperature: 0.2`）；`zipWordGloss` 长度验收、`CLOSED_ZH`/`fillClosedGloss` 虚词只填空位、`gapRowWords` 兼容旧 `words` 协议、空批 `continue`；`ensureWordGloss` + `wordGlossInflight` 存量按需补齐写回，前端 `glossIncomplete` + `glossTried` 每篇只试一次；随桌面端 `1.0.240` 发布（含改动前/后对比、逐行注释与 Mermaid 架构/时序图） |
 | [每日阅读选区朗读与全文播放统一.md](./每日阅读选区朗读与全文播放统一.md) | **选区朗读与全文播放统一（当前生效）**：详情页全文朗读从 `playPreferred` 暂停/继续迁移到共用选区朗读条（`useAssistantSelectionSpeak` + `speakSource`，只开/停），句高亮由 `onSentenceIndex` 回调驱动；正文挂 `useSelectionContextMenu` 选区右键菜单（朗读/复制），`PositionedQuickMenu` 改 `modal={false}` + Range 写回保住选区高亮；`GlossSentence` 改 `PopoverAnchor` 支持跨词拖选；`ArticleHeader` 去 `paused`、`DailyPlayIconButton` 停止图标改 `SquareStop`（含改动前/后对比与逐行注释） |
 
 ## 经典句看中写与标注

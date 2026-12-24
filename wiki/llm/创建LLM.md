@@ -1,7 +1,7 @@
 # 后端 `createLlm` 统一工厂
 
 > **文档角色**：硅基流动 + LangChain `ChatOpenAI` 的**唯一创建入口**说明。  
-> **延伸阅读**：[硅基对话统一.md](./硅基对话统一.md)（业务为何统一硅基、Assistant SSE 等）、[默认模型升级GLM-5.3.md](./默认模型升级GLM-5.3.md)（本轮默认值变更）、[英语学习生成鲁棒性.md](../english/英语学习生成鲁棒性.md)（单词包凑条与 JSON 重试）、[LLM运行时设置.md](./LLM运行时设置.md)（设置页实例级覆盖 env）、[OCR创建LLM GLM.md](./OCR创建LLM GLM.md)（图片 OCR preset `ocr`）。
+> **延伸阅读**：[关闭思考参数适配.md](./关闭思考参数适配.md)（2026-12-23 起 `modelKwargs` 按厂商改写、本主题的现行主文档）、[硅基对话统一.md](./硅基对话统一.md)（业务为何统一硅基、Assistant SSE 等）、[默认模型升级GLM-5.3.md](./默认模型升级GLM-5.3.md)（本轮默认值变更）、[英语学习生成鲁棒性.md](../english/英语学习生成鲁棒性.md)（单词包凑条与 JSON 重试）、[LLM运行时设置.md](./LLM运行时设置.md)（设置页实例级覆盖 env）、[OCR创建LLM GLM.md](./OCR创建LLM GLM.md)（图片 OCR preset `ocr`）。
 
 ## 1. 背景与目标
 
@@ -83,9 +83,11 @@ const llm = createLlm(this.configService, {
 
 ## 4. 关键代码与注释
 
-### 4.0 `GLM_THINKING_DISABLED_KWARGS`
+### 4.0 `GLM_THINKING_DISABLED_KWARGS`（历史注释，现行见专文）
 
-**来源**：`apps/backend/src/utils/create-llm.ts`（约 L19–L22）
+**来源**：`apps/backend/src/utils/create-llm.ts`（基线约 L48–L52；当前约 L48–L88）
+
+> **2026-12-23 更新**：常量值未变，但不再直接下发给上游；它现在只表示「调用方声明关闭思考」，`createLlm` 会用 `thinkingOffKwargs` 按 `baseURL` / `modelName` 改写成 `enable_thinking`、`thinking_budget: 128` 或 `thinking.type`，并调用 `omitThinkingKwargs` 清理旧字段；`ocr` preset 例外。完整前后对比与逐行注释见 [关闭思考参数适配.md](./关闭思考参数适配.md)。
 
 ```typescript
 /** 关闭 GLM thinking 链（Agent / Assistant 工具调用与流式正文） */
@@ -96,7 +98,9 @@ export const GLM_THINKING_DISABLED_KWARGS = {
 
 `AgentService.buildModels` 通过 `modelKwargs: GLM_THINKING_DISABLED_KWARGS` 传入；Assistant 流式亦可复用同一常量。
 
-### 4.1 `createLlm` 入口
+### 4.1 `createLlm` 入口（历史快照，现行见专文）
+
+> 下方代码为早期基线快照；当前 `createLlm` 在 `maxTokensField` 之后新增 `resolvedKwargs` / `hasKwargs`，并把两处 `...(modelKwargs && { modelKwargs })` 改为 `...(hasKwargs && { modelKwargs: resolvedKwargs })`（日志与 `ChatOpenAI` 同源）。详见 [关闭思考参数适配.md](./关闭思考参数适配.md)。
 
 **来源**：`apps/backend/src/utils/create-llm.ts`（约 L198–L258）
 

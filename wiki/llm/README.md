@@ -5,6 +5,7 @@
 | 文档 | 说明 |
 |------|------|
 | [创建LLM.md](./创建LLM.md) | `createLlm` 工厂、preset、排查 400 |
+| [关闭思考参数适配.md](./关闭思考参数适配.md) | **主文档（2026-12-23）**：`thinkingOffKwargs` 按 `baseURL`/`modelName` 改写关闭思考字段、`omitThinkingKwargs` 清旧字段、`resolvedKwargs` 统一日志与 `ChatOpenAI`、OCR 例外 |
 | [默认模型升级GLM-5.3.md](./默认模型升级GLM-5.3.md) | **默认对话模型切 `zai-org/GLM-5.3`**：默认常量、枚举注释、200K 上下文推断、阅读自检、设置页预设与 i18n |
 | [会员单用户LLM.md](./会员单用户LLM.md) | **按用户**设置页配置、会员默认硅基 / 非会员 GLM |
 | [LLM运行时设置.md](./LLM运行时设置.md) | 设置页持久化、Key 回显、向量 tier 联动（主文档） |

@@ -1,6 +1,7 @@
 import {
 	ArrowRight,
 	BookOpen,
+	Boxes,
 	FileText,
 	type LucideIcon,
 	Puzzle,
@@ -17,13 +18,15 @@ type PageDef = {
 	titleKey:
 		| 'nav.updateInfo'
 		| 'nav.projectGuide'
-		| 'nav.pluginDevGuide'
+		| 'nav.pluginAppDev'
+		| 'nav.mfArch'
 		| 'nav.servicePolicy'
 		| 'nav.userAgreement';
 	descKey:
 		| 'home.updateInfo.desc'
 		| 'home.projectGuide.desc'
-		| 'home.pluginDevGuide.desc'
+		| 'home.pluginAppDev.desc'
+		| 'home.mfArch.desc'
 		| 'home.servicePolicy.desc'
 		| 'home.userAgreement.desc';
 	categoryKey: 'home.category.product' | 'home.category.dev' | 'home.category.legal';
@@ -46,11 +49,18 @@ const PAGES: PageDef[] = [
 		icon: BookOpen,
 	},
 	{
-		to: '/plugin-dev-guide',
-		titleKey: 'nav.pluginDevGuide',
-		descKey: 'home.pluginDevGuide.desc',
+		to: '/plugin-app-dev',
+		titleKey: 'nav.pluginAppDev',
+		descKey: 'home.pluginAppDev.desc',
 		categoryKey: 'home.category.dev',
 		icon: Puzzle,
+	},
+	{
+		to: '/mf-arch',
+		titleKey: 'nav.mfArch',
+		descKey: 'home.mfArch.desc',
+		categoryKey: 'home.category.dev',
+		icon: Boxes,
 	},
 	{
 		to: '/service-policy',

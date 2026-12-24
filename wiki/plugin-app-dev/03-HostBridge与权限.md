@@ -1,0 +1,354 @@
+# HostBridge 与权限
+
+宿主渲染可信插件时，会把下面这个对象传给你的 `default` 组件：
+
+```ts
+type HostBridgeProps = {
+  api: HostApi;
+  plugin: {
+    id: string;
+    version: string;
+    routePath: string;
+  };
+};
+```
+
+`plugin` 只读，只有这三个字段。`api` 在创建后被冻结。没写进 `permissions` 的能力不会出现在 `api` 上，调用前先判断是否存在。
+
+Vue 插件拿到的是同一份 `bridge`，只是由你在 `mount(el, bridge)` 里交给根组件。宿主之后仍可能改 `bridge.api` 上的 `theme` / `locale`，所以 Vue 侧应对 `bridge` 做 `reactive`。
+
+## 始终存在的字段
+
+### `api.theme`
+
+- 类型：`'light' | 'dark'`
+- 无权限门槛。
+- 表示当前宿主外观。渲染期间会热更新。
+- 需要在主题切换时重算界面，可同时听 `api.event.on('theme', handler)`。
+
+### `api.locale`
+
+- 类型：`'zh-CN' | 'en-US'`
+- 无权限门槛。
+- 其它语言值会被宿主收成 `zh-CN`。
+- 切换语言时听 `api.event.on('locale', handler)`。
+
+### `api.event`
+
+按插件 `id` 隔离的事件总线。插件 A 发出的事件，插件 B 听不到。
+
+| 方法 | 参数 | 说明 |
+| --- | --- | --- |
+| `on(event, handler)` | `event: string`，`handler(data?: unknown)` | 订阅。宿主会推 `locale`、`theme`。 |
+| `off(event, handler)` | 必须传入当初的同一个函数引用 | 取消订阅。 |
+| `emit(event, data?)` | 自定义事件名和载荷 | 只在本插件内广播。 |
+
+卸载插件时，宿主会清掉该 `id` 下的全部监听。你仍应在 `deactivate` 或组件卸载时自己 `off`，避免重复挂载叠监听。
+
+## 权限 `ui:toast` → `api.ui`
+
+声明 `ui:toast` 后，宿主挂上整个 `api.ui`。下面这些方法共用这一道门，没有单独的 `ui:download` 之类权限。
+
+### `api.ui.showToast(options)`
+
+```ts
+api.ui.showToast({
+  message: '已保存',
+  type: 'success', // 'success' | 'error' | 'info'，缺省按 info
+});
+```
+
+### `api.ui.setAppFullscreen(full)`
+
+- `full: boolean`
+- 进入或退出应用全屏。返回 `Promise<void>`。
+
+### `api.ui.downloadBlob(options)`
+
+```ts
+const result = await api.ui.downloadBlob({
+  fileName: 'notes.docx',
+  data: bytes, // ArrayBuffer 或 Uint8Array
+  mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+});
+// result: { ok: boolean; hostToasted: boolean; message?: string }
+```
+
+- 未传 `mimeType` 时，当前宿主按 docx 处理。
+- 桌面端宿主自己会提示下载结果，此时 `hostToasted === true`，插件不要再弹一次成功 Toast。
+- 失败时看 `ok === false` 和 `message`。
+
+### `api.ui.pickLocalFiles(options?)`
+
+```ts
+const files = await api.ui.pickLocalFiles({
+  accept: '.mp4,.webm',
+  multiple: true,
+  title: '选择视频',
+});
+```
+
+- 用户取消：返回 `null`。
+- 成功：始终返回数组。单选时数组长度为 1。
+- 每一项：`{ path, name, src }`。`path` 在桌面端是绝对路径，在 Web 上可能只是文件名；`src` 可直接作为媒体地址。
+
+### `api.ui.readIconSvg(url)`
+
+- 把插件中心的图标地址换成可内联的 SVG 标记。
+- 失败返回 `null`。
+
+## 权限 `nav:subtree` → `api.navigate`
+
+```ts
+api.navigate('/atelier-react-lab/detail');
+```
+
+- `to` 必须是字符串，并且 `to.startsWith(plugin.routePath)` 为真。
+- 越界抛 `NAV_OUT_OF_SCOPE: <to>`。
+- 当前宿主实现是 `window.location.assign(to)`，会整页进入该地址。
+- 查询串可以写在 `routePath` 后面，例如 `/english-learning/atelier-phrases?view=list`。因为前缀检查用的是 `startsWith(routePath)`。
+
+布局插件如果要用查询串切换内部视图，应走 `api.navigate`，这样宿主顶栏和布局状态能跟上。
+
+## 权限 `http:plugin-api` → `api.http`
+
+走主站已经带登录态的 HTTP 客户端。
+
+| 方法 | 参数 | 说明 |
+| --- | --- | --- |
+| `get(url, config?)` | `config.silent` 为 true 时不弹宿主错误提示 | GET |
+| `post(url, body?)` | 请求体 | POST |
+| `put(url, body?)` | 请求体 | PUT |
+| `delete(url)` | 无 | DELETE |
+
+返回值是宿主客户端解包后的数据。业务接口若仍包一层 `{ data }`，插件要自己再取一次。
+
+## 权限 `ui:speech` → `api.speech`
+
+与扩展点无关的朗读能力。
+
+### `speak(input)`
+
+```ts
+await api.speech.speak({
+  text: 'Hello world',
+  mode: 'utterance', // 或缺省；'article' 表示按句朗读
+  onSentence: (sentence) => {},
+  onAwaiting: (waiting) => {},
+  isActive: () => true,
+});
+```
+
+| 参数 | 说明 |
+| --- | --- |
+| `text` | 要朗读的文本。空白则直接结束。 |
+| `mode` | `'utterance'` 整段播；`'article'` 按句播。 |
+| `onSentence` | 文章模式下，当前句变化时回调。 |
+| `onAwaiting` | 等待语音合成时回调 `true`，开始播放后回调 `false`。 |
+| `isActive` | 文章模式下，返回 false 则停止继续播。 |
+
+插件不能指定缓存目录。宿主把插件朗读写入固定缓存夹。
+
+### 其它方法
+
+| 方法 | 说明 |
+| --- | --- |
+| `stop()` | 停止当前全部播放。 |
+| `pause()` | 软暂停。 |
+| `resume()` | 尝试继续。返回是否成功恢复。 |
+
+## 权限 `ui:window` → `api.window`
+
+同时要求：
+
+- `trust === "first-party"`
+- 清单里的 `popout` 通过宿主校验
+
+任一条件不满足，`api.window` 为 `undefined`。
+
+| 方法 | 说明 |
+| --- | --- |
+| `isPopout()` | 当前地址是否就是清单里的 `popout.path`。 |
+| `getWindowId()` | 当前窗的同步 id。 |
+| `open({ handoff? })` | 按清单打开或聚焦独立窗。`handoff` 会写进查询串 `?handoff=`。 |
+| `consumeHandoff()` | 读取并消费一次交接值。先看地址栏 `handoff`，再看 sessionStorage。读到后会清掉。 |
+| `registerBeforeClose(fn)` | 登记关窗前回调，可异步。返回取消登记函数。 |
+| `sync.publish(msg)` | `msg` 必须有非空 `type`。宿主会覆盖 `windowId`。 |
+| `sync.subscribe(handler)` | 接收其它窗发来的消息。返回取消订阅函数。 |
+
+跨窗通道按插件隔离。消息形状至少包含 `type`，其余字段由插件自己约定。
+
+## 权限 `modules:chat` → `api.modules.openThread`
+
+```ts
+api.modules.openThread(threadId);
+```
+
+- `threadId` 必须是字符串，否则抛 `INVALID_THREAD_ID`。
+- 当前宿主会整页进入 `/chat/c/<threadId>`。
+
+## 权限 `modules:point` → `api.modules.point`
+
+还要求 `host.surface` 能在宿主扩展点目录里查到。一个插件只会拿到**自己 surface 上的那一个点**。
+
+| 方法 | 参数 | 返回 | 说明 |
+| --- | --- | --- | --- |
+| `getContext()` | 无 | 对象或 `null` | 当前页上下文。只含该点声明过的键。离开页面后为 `null`。 |
+| `getPayload(slot)` | 槽名，例如 `'drawer'` | 对象或 `null` | 该槽打开时写入的载荷。槽没开则为 `null`。 |
+| `subscribe(listener)` | 无参回调 | 取消函数 | 上下文变化，或该点任意槽开关时调用。回调里自己再 `getContext` / `getPayload`。 |
+| `publishSignal(name, value)` | 信号名和值 | 无 | 名字必须是该点声明的 `pending` 或 `stats`，否则丢弃。 |
+| `command(name, arg)` | 命令名；没有参数时传 `undefined` | 各命令自己的返回值 | 名字必须在该点命令表里，否则抛 `UNKNOWN_POINT_COMMAND`。页面已离开、命令已解绑时抛 `POINT_COMMAND_UNBOUND`。 |
+
+### `pending` 信号
+
+用于词卡一类按钮转圈：
+
+```ts
+point.publishSignal('pending', {
+  pluginId: plugin.id,
+  key: word,
+  on: true,
+});
+```
+
+`pluginId`、`key` 必须是字符串，`on` 必须是布尔。
+
+### `stats` 信号
+
+用于顶栏统计：
+
+```ts
+point.publishSignal('stats', { total: 20, loaded: 8 });
+point.publishSignal('stats', null); // 作废当前统计
+```
+
+`total`、`loaded` 必须能转成有限数字。
+
+### 各点命令参数
+
+调用时第二个参数必须传。没有参数就传 `undefined`。
+
+| 点 | 命令 | 参数 | 结果 |
+| --- | --- | --- | --- |
+| `english.vocab.card` | `play` | 词面字符串，或 `{ word }` | 朗读该词 |
+| `english.vocab.card` | `stop` | `undefined` | 停止播放 |
+| `english.vocab.library` | `pickJsonFile` | `undefined` | 宿主弹出 JSON 文件选择 |
+| `english.vocab.library` | `openCard` | `{ word, ... }` | 打开词卡详解抽屉，并标记来自列表 |
+| `english.dailyReading.article` | `play` | 要朗读的字符串 | 按文章缓存朗读 |
+| `english.dailyReading.article` | `stop` | `undefined` | 停止播放 |
+| `english.dailyReading.article` | `detailEntries` | `undefined` | `{ detail, list, import }` 三个布尔，表示对应插件是否已上架 |
+| `english.dailyReading.article` | `openDetail` | `{ word, translationZh?, example?, source? }` | 打开词卡详解 |
+| `english.dailyReading.article` | `openReading` | 由阅读页绑定 | 页面离开后会变成未绑定 |
+| `ebook.read` | `navigateToCfi` | CFI 字符串 | 跳到划线位置 |
+| `ebook.read` | `openThought` | 想法相关载荷 | 打开对应想法 |
+| `ebook.read` | `closeIdeasList` | `undefined` | 关闭阅读页抽屉 |
+| 所有 `english.*` 点 | `openDetailList` | `{ scope?: string }` 或省略 | 打开词库解析列表。`scope` 只接受字母开头、最长 32 的标识；非法或省略时落到默认范围 |
+| 所有 `english.*` 点 | `openDetailImport` | `{ scope?: string }` 或省略 | 打开导入抽屉 |
+
+词卡抽屉载荷里，宿主和现有插件约定这些键：`word`（必填）、`pos`、`ipa`、`translationZh`、`example`、`source`。`source === 'list'` 表示从列表进入。
+
+词库导入抽屉载荷可能是：
+
+- `{ scope: 'dailyReading' }`
+- `{ scope: 'collect' }`
+- `{ libraryId, title }`
+
+## 建议复制的类型文件
+
+插件仓不必依赖宿主包。可以自备一份与上表对齐的类型：
+
+```ts
+export type HostLocale = 'zh-CN' | 'en-US';
+
+export type HostBridgeProps = {
+  api: {
+    theme: 'light' | 'dark';
+    locale: HostLocale;
+    navigate?: (to: string) => void;
+    event: {
+      on: (event: string, handler: (data?: unknown) => void) => void;
+      off: (event: string, handler: (data?: unknown) => void) => void;
+      emit: (event: string, data?: unknown) => void;
+    };
+    http?: {
+      get: <T = unknown>(url: string, config?: { silent?: boolean }) => Promise<T>;
+      post: <T = unknown>(url: string, body?: unknown) => Promise<T>;
+      put: <T = unknown>(url: string, body?: unknown) => Promise<T>;
+      delete: <T = unknown>(url: string) => Promise<T>;
+    };
+    ui?: {
+      showToast: (options: {
+        message: string;
+        type?: 'success' | 'error' | 'info';
+      }) => void;
+      setAppFullscreen?: (full: boolean) => Promise<void>;
+      downloadBlob?: (options: {
+        fileName: string;
+        data: ArrayBuffer | Uint8Array;
+        mimeType?: string;
+      }) => Promise<{ ok: boolean; hostToasted: boolean; message?: string }>;
+      pickLocalFiles?: (options?: {
+        accept?: string;
+        multiple?: boolean;
+        title?: string;
+      }) => Promise<{ path: string; name: string; src: string }[] | null>;
+      readIconSvg?: (url: string) => Promise<string | null>;
+    };
+    speech?: {
+      speak: (input: {
+        text: string;
+        mode?: 'utterance' | 'article';
+        onSentence?: (sentence: string) => void;
+        onAwaiting?: (waiting: boolean) => void;
+        isActive?: () => boolean;
+      }) => Promise<void>;
+      stop: () => void;
+      pause: () => void;
+      resume: () => boolean;
+    };
+    window?: {
+      isPopout: () => boolean;
+      getWindowId: () => string;
+      open: (options?: { handoff?: string }) => Promise<void>;
+      consumeHandoff: () => string | null;
+      registerBeforeClose: (fn: () => void | Promise<void>) => () => void;
+      sync: {
+        publish: (msg: { type: string } & Record<string, unknown>) => void;
+        subscribe: (
+          handler: (msg: { type: string; windowId?: string } & Record<string, unknown>) => void,
+        ) => () => void;
+      };
+    };
+    modules?: {
+      openThread?: (id: string) => void;
+      point?: {
+        getContext: () => Record<string, unknown> | null;
+        getPayload: (slot: string) => Record<string, unknown> | null;
+        subscribe: (listener: () => void) => () => void;
+        publishSignal: (name: string, value: unknown) => void;
+        command: (name: string, arg: unknown) => unknown;
+      };
+    };
+  };
+  plugin: {
+    id: string;
+    version: string;
+    routePath: string;
+  };
+};
+```
+
+## 权限与能力对照
+
+| permissions | 插件侧看到的字段 |
+| --- | --- |
+| （无） | `theme` `locale` `event` |
+| `ui:toast` | `ui.showToast` `ui.setAppFullscreen` `ui.downloadBlob` `ui.pickLocalFiles` `ui.readIconSvg` |
+| `nav:subtree` | `navigate` |
+| `http:plugin-api` | `http.get/post/put/delete` |
+| `ui:speech` | `speech.speak/stop/pause/resume` |
+| `ui:window` | `window.*`，且必须是官方插件并且 `popout` 合法 |
+| `modules:chat` | `modules.openThread` |
+| `modules:point` | `modules.point`，且 `host.surface` 必须是已登记扩展点 |
+
+只申请你真正要调用的权限。多写不会让界面多出按钮，少写则对应字段为 `undefined`。

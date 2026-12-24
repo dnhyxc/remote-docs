@@ -10,7 +10,7 @@ import {
 import { ScrollArea } from '@/components/ui';
 import { cn } from '@/lib/utils';
 
-export type TocItem = { level: 2 | 3; text: string; id: string };
+export type TocItem = { level: 2 | 3 | 4; text: string; id: string };
 
 const TOC_BLOCK =
 	/^## (?:目录|Contents)\s*\n+(?:(?:[ \t]*- .*)\n+|\n+)*/m;
@@ -36,7 +36,7 @@ export function parseMarkdownToc(md: string): TocItem[] {
 		const m = line.match(/^(#{2,3}) (.+)$/);
 		if (!m) continue;
 		const level = m[1].length as 2 | 3;
-		const text = m[2];
+		const text = m[2].replace(/`/g, '');
 		const base = slugify(text);
 		counts[base] = (counts[base] ?? 0) + 1;
 		const n = counts[base];
@@ -129,7 +129,9 @@ export function DocToc({
 										'w-full rounded-md px-2 py-0.5 hover:text-theme',
 										item.level === 2
 											? 'mt-2.5 text-base font-medium leading-6 first:mt-0'
-											: 'mt-0.5 ml-3 text-sm leading-6',
+											: item.level === 3
+												? 'mt-0.5 ml-3 text-sm leading-6'
+												: 'mt-0.5 ml-6 text-sm leading-6',
 										active
 											? 'bg-theme/10 text-theme'
 											: item.level === 2
