@@ -42,8 +42,12 @@ Vue 插件拿到的是同一份 `bridge`，只是由你在 `mount(el, bridge)` �
 | `on(event, handler)` | `event: string`，`handler(data?: unknown)` | 订阅。宿主会推 `locale`、`theme`。 |
 | `off(event, handler)` | 必须传入当初的同一个函数引用 | 取消订阅。 |
 | `emit(event, data?)` | 自定义事件名和载荷 | 只在本插件内广播。 |
+| `onTopic(topic, handler)` | `topic: string`，`handler(envelope?: unknown)` | 订阅宿主数据主题。返回取消函数。须权限 `event:topic`，且 `host.topics` 非空；主题名还必须在该数组里 |
+| `offTopic(topic, handler)` | 主题名，以及当初的同一个函数引用 | 取消主题订阅。条件与 `onTopic` 相同 |
 
-卸载插件时，宿主会清掉该 `id` 下的全部监听。你仍应在 `deactivate` 或组件卸载时自己 `off`，避免重复挂载叠监听。
+`on` / `off` / `emit` 始终存在，只在本插件内部收发。`onTopic` / `offTopic` 没有配置时是 `undefined`。主题名、信封字段、注册表 `host.writes`，以及为什么不能用 `point.subscribe` 刷新列表，见 [宿主数据主题](./14-宿主数据主题.md)。
+
+卸载插件时，宿主会清掉该 `id` 下的全部监听，包括主题监听。你仍应在 `deactivate` 或组件卸载时自己取消，避免重复挂载叠监听。
 
 ## 权限 `ui:toast` → `api.ui`
 
@@ -269,6 +273,11 @@ export type HostBridgeProps = {
       on: (event: string, handler: (data?: unknown) => void) => void;
       off: (event: string, handler: (data?: unknown) => void) => void;
       emit: (event: string, data?: unknown) => void;
+      onTopic?: (
+        topic: string,
+        handler: (envelope?: unknown) => void,
+      ) => () => void;
+      offTopic?: (topic: string, handler: (envelope?: unknown) => void) => void;
     };
     http?: {
       get: <T = unknown>(url: string, config?: { silent?: boolean }) => Promise<T>;
@@ -350,5 +359,6 @@ export type HostBridgeProps = {
 | `ui:window` | `window.*`，且必须是官方插件并且 `popout` 合法 |
 | `modules:chat` | `modules.openThread` |
 | `modules:point` | `modules.point`，且 `host.surface` 必须是已登记扩展点 |
+| `event:topic` | `event.onTopic` `event.offTopic`，且 `host.topics` 必须非空 |
 
 只申请你真正要调用的权限。多写不会让界面多出按钮，少写则对应字段为 `undefined`。

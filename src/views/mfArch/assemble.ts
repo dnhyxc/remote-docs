@@ -11,6 +11,7 @@ const CHAPTER_FILES = [
 	'08-样式隔离与Portal如何生效.md',
 	'09-扩展点从目录到上屏.md',
 	'10-Vue挂载与iframe握手.md',
+	'11-宿主数据主题如何投递.md',
 ] as const;
 
 /**

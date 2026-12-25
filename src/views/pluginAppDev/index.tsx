@@ -18,6 +18,7 @@ import ch10Zh from '../../../wiki/plugin-app-dev/10-扩展点插件.md?raw';
 import ch11Zh from '../../../wiki/plugin-app-dev/11-独立窗插件.md?raw';
 import ch12Zh from '../../../wiki/plugin-app-dev/12-多expose插件仓.md?raw';
 import ch13Zh from '../../../wiki/plugin-app-dev/13-发布上架与验收.md?raw';
+import ch14Zh from '../../../wiki/plugin-app-dev/14-宿主数据主题.md?raw';
 import readmeEn from '../../../wiki/plugin-app-dev/en-US/README.md?raw';
 import ch01En from '../../../wiki/plugin-app-dev/en-US/01-总览与选型.md?raw';
 import ch02En from '../../../wiki/plugin-app-dev/en-US/02-主站接入点与宿主能力.md?raw';
@@ -32,6 +33,7 @@ import ch10En from '../../../wiki/plugin-app-dev/en-US/10-扩展点插件.md?raw
 import ch11En from '../../../wiki/plugin-app-dev/en-US/11-独立窗插件.md?raw';
 import ch12En from '../../../wiki/plugin-app-dev/en-US/12-多expose插件仓.md?raw';
 import ch13En from '../../../wiki/plugin-app-dev/en-US/13-发布上架与验收.md?raw';
+import ch14En from '../../../wiki/plugin-app-dev/en-US/14-宿主数据主题.md?raw';
 import { assemblePluginAppDev, nestPluginAppDevToc } from './assemble';
 
 const ZH = {
@@ -50,6 +52,7 @@ const ZH = {
 		ch11Zh,
 		ch12Zh,
 		ch13Zh,
+		ch14Zh,
 	],
 };
 
@@ -69,6 +72,7 @@ const EN = {
 		ch11En,
 		ch12En,
 		ch13En,
+		ch14En,
 	],
 };
 

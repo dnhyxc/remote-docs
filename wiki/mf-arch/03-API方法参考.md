@@ -338,7 +338,23 @@ https 一律通过。非生产允许 `http://localhost` 与 `http://127.0.0.1`�
 
 #### `eventBus.clearPlugin(pluginId)`
 
-卸载时清掉该插件全部监听。
+卸载时清掉该插件全部监听，包括主题监听和主题门闩。
+
+#### `eventBus.onTopic(pluginId, topic, handler)`
+
+按主题名登记。返回取消函数。投递前仍要过该插件的主题门闩。
+
+#### `eventBus.offTopic(pluginId, topic, handler)`
+
+用同一个函数引用取消主题订阅。
+
+#### `eventBus.emitTopic(topic, pending)`
+
+`pending.surface` 必填。`pending.data` 是可选定位提示。通过门闩的插件收到信封 `{ topic, surface, pluginId, data }`。`pluginId` 是接收方。
+
+#### `eventBus.setTopicGate(pluginId, gate)`
+
+`createHostBridge` 写入。`gate` 为 `null` 时清掉该插件门闩。`gate.permissions`、`gate.topics`、可选 `gate.surface` 的含义见 [11](./11-宿主数据主题如何投递.md)。
 
 #### `createPluginSyncBus(config)`
 
@@ -863,6 +879,47 @@ https 一律通过。非生产允许 `http://localhost` 与 `http://127.0.0.1`�
 | `config.tauriEvent` | Tauri 事件名，缺省等于 channel |
 | `config.logTag` | 日志前缀 |
 
+### 3.8 宿主数据主题
+
+这些函数不从 `@/federation` 再导出。业务页不要直接调用；写入通知由共享 HTTP 客户端触发。原理见 [11](./11-宿主数据主题如何投递.md)。
+
+#### `installHostWriteNotify()`
+
+把写入监听挂到共享 `HttpClient`。`runtime/index.ts` 用 `queueMicrotask` 调用。
+
+#### `declaredHostWrites()`
+
+返回注册表里全部合法 `host.writes`。不看是否上架。
+
+#### `matchHostWrite(mutation)`
+
+| 参数 | 作用 |
+| --- | --- |
+| `mutation.method` | `GET` / `HEAD` 返回空数组 |
+| `mutation.path` | 识别路径 |
+| `mutation.body` | 请求体，供 `hint` 取值 |
+| `mutation.data` | 成功响应 data，供 `hint` 取值 |
+
+返回命中数组。每项含 `topic`、`surface`、可选 `data`。
+
+#### `declaredHostTopics()`
+
+已上架且声明了 `event:topic` 的插件 `host.topics` 并集。
+
+#### `publishHostTopic(topic, data, page)`
+
+| 参数 | 作用 |
+| --- | --- |
+| `topic` | 主题名 |
+| `data` | 定位提示或 `undefined` |
+| `page.surface` | 页面 |
+
+无人订阅则返回。同主题约 50ms 只投递最后一次。
+
+#### `setHttpMutationListener(listener)`
+
+`fetch.ts` 导出。`listener` 收到 `HttpMutation`：`method`、`path`、`body`、`data`。传 `null` 可卸掉。
+
 ---
 
 ## 4. 插件侧应消费的 Bridge
@@ -883,7 +940,11 @@ https 一律通过。非生产允许 `http://localhost` 与 `http://127.0.0.1`�
 
 ### `api.event.on(event, handler)` / `off` / `emit`
 
-订阅 Host 热推的 `locale`、`theme`，或插件自己的事件。
+订阅 Host 热推的 `locale`、`theme`，或插件自己的事件。这是本插件内部通道，主站保存划线不会走这里。
+
+### `api.event.onTopic(topic, handler)` / `offTopic(topic, handler)`
+
+须同时声明 `event:topic` 和非空 `host.topics`，否则这两个方法不存在。`topic` 还必须在 `host.topics` 里。`onTopic` 返回取消函数。回调参数是信封，不是列表。字段和投递规则见 [11](./11-宿主数据主题如何投递.md)。
 
 ### `api.http.get/post/put/delete`
 

@@ -211,6 +211,8 @@ export function App() {
 | `ui.showToast` | `[{ message, type? }]` | `ui:toast` |
 | `ui.downloadBlob` | `[{ fileName, data, mimeType? }]` | `ui:toast` |
 | `ui.pickLocalFiles` | `[{ accept?, multiple?, title? }]` | `ui:toast` |
+| `event.onTopic` | `[topic]` | `event:topic`，且 `host.topics` 非空。主题名还必须在该数组里，宿主才会真正登记 |
+| `event.offTopic` | `[topic]` | 同上 |
 
 主站还为阅读页不可信插件准备了额外 RPC，名称是历史接口，内部转到 `ebook.read` 扩展点：
 
@@ -224,7 +226,7 @@ export function App() {
 
 这些额外方法只有在该 iframe 插件的 bridge 上确实存在 `modules.point` 时才有意义，因此清单仍需 `modules:point` 和合法的 `host.surface`。普通整页沙箱应用用不到它们。
 
-当前 iframe 客户端通常把 `navigate`、`event` 做成空操作。主题和语言以 `init` / `locale` / `appearance` 为准。
+当前 iframe 客户端把 `navigate`，以及 `event.on` / `off` / `emit` 做成空操作。`event.onTopic` / `offTopic` 会发给宿主，宿主再把信封以 `type: "topic"` 推回来。清单没有同时声明 `event:topic` 和非空 `host.topics` 时，RPC 返回 `EVENT_TOPIC_DENIED`。主题名不在名单里时，RPC 仍成功，但宿主不登记，通知到不了处理函数。外观和语言仍以 `init` / `locale` / `appearance` 为准。接法和信封见 [宿主数据主题](./14-宿主数据主题.md)。
 
 ## 6. 清单
 

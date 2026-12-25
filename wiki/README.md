@@ -390,6 +390,8 @@
 | 阅读页/知识库/英语各页怎么迁到统一挂载 / 词库列表抽屉按钮为什么改了 | [ebook/阅读页挂载迁移.md](./ebook/阅读页挂载迁移.md)、[knowledge/知识库挂载迁移.md](./knowledge/知识库挂载迁移.md)、[english/英语页挂载迁移.md](./english/英语页挂载迁移.md)（各页 `usePointContext` + 手工 `HostPoint` 收敛为 `useHostPointPage`，底栏 props 由 `pointId` 改 `toolbar`） |
 | 生词页变插件后面包屑父级不对 / 插件下架后生词入口还在 / 侧栏卡片配色 | [english/生词页插件化.md](./english/生词页插件化.md)（`findAreaPluginByRoute` + `useAreaPlugins`、内置 `Words.tsx` 删除、`bank` 面包屑分流、`words` 渐变） |
 | 插件开发文档与架构文档入口在哪 / 未登录能不能看 / 首页开发指南跳到哪 | [app/文档站新址.md](./app/文档站新址.md)（`/plugin-app-dev`、`/mf-arch` 白名单与 `getPluginAppDevAbsoluteUrl`，首页与错误页引导切换） |
+| 插件中心卡片怎么知道插件用在哪一页 / 想加新页面的位置文案 | [plugins/插件中心应用位置.md](./plugins/插件中心应用位置.md)（`pluginPlaces` 从 `host.surface/slot`、`layout`、`areaMenu`、`menu/injectRoute` 推导标签 + 27 条中英 `plugins.place.*`，规划底稿见 [ideas/plugins/插件中心应用位置.md](./ideas/plugins/插件中心应用位置.md)） |
+| 阅读页新增/删除划线后插件列表不刷新 / 宿主怎么给插件发业务数据 / 新插件怎么不改动主项目就收到写入通知 | [plugins/宿主数据主题通知.md](./plugins/宿主数据主题通知.md)（共享 `HttpClient` `notifyMutation` + 注册表 `host.writes`/`host.topics` 并集 + 50ms 合并 + `EventBus.emitTopic` 门闩 + `event.onTopic` iframe RPC；含全部改动前/后代码与逐行注释，历史单点通知见 [plugins/划线变更插件通知.md](./plugins/划线变更插件通知.md)） |
 
 ---
 

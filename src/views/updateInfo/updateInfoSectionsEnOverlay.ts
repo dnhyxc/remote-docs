@@ -2499,4 +2499,19 @@ export const UPDATE_INFO_BULLETS_EN: Record<
 		description:
 			'Card icons are one size larger, and custom SVG icons now match the built-in icons in size. Delisted cards fade as a whole, so even colorful icons clearly read as disabled. Card layout and the enable switch behave exactly as before.',
 	},
+	's25-137': {
+		title: 'Plugin Center cards show where each plugin applies',
+		description:
+			'Plugin card footers no longer show "Sidebar: Yes/No". Instead, to the right of the trust level, each card now shows where the plugin appears once enabled—such as "Ebook reader · Side panel", "Word card · Card button", or "English Learning · Sidebar card". Plugins mounted in multiple places list all of them, and cards under the Apps tab keep their "Open" button. Labels follow the actual registry mounting configuration and switch language with the interface.',
+	},
+	's25-138': {
+		title: 'All-highlights list updates instantly as you edit highlights',
+		description:
+			'On the EPUB reader, adding a highlight, changing its style or color, merging overlapping highlights, or deleting a highlight from the selection toolbar or a thought reference now refreshes the All Highlights list immediately—no need to reopen or reload the page. A failed save or delete does not trigger a refresh.',
+	},
+	's25-139': {
+		title: 'Plugin lists stay in sync with host writes, with new registry topic guidance',
+		description:
+			'Embedded plugins (such as All Highlights and reading ideas) now follow host data changes through registry-declared host data topics. Whether a write comes from a host page or from a plugin itself, a successful add, update, or delete wakes subscribed plugins for that page and refreshes their lists automatically—no need to reopen the panel. Rapid consecutive operations are coalesced into one refresh, and failed requests do not trigger one. The plugin registry field help now also documents the topic permission and write-recognition fields so new plugins can be configured per page.',
+	},
 };

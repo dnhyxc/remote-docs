@@ -15,6 +15,7 @@ import ch07Zh from '../../../wiki/mf-arch/07-Bridge与权限如何裁剪.md?raw'
 import ch08Zh from '../../../wiki/mf-arch/08-样式隔离与Portal如何生效.md?raw';
 import ch09Zh from '../../../wiki/mf-arch/09-扩展点从目录到上屏.md?raw';
 import ch10Zh from '../../../wiki/mf-arch/10-Vue挂载与iframe握手.md?raw';
+import ch11Zh from '../../../wiki/mf-arch/11-宿主数据主题如何投递.md?raw';
 import readmeEn from '../../../wiki/mf-arch/en-US/README.md?raw';
 import ch01En from '../../../wiki/mf-arch/en-US/01-实现原理.md?raw';
 import ch02En from '../../../wiki/mf-arch/en-US/02-维护指南.md?raw';
@@ -26,6 +27,7 @@ import ch07En from '../../../wiki/mf-arch/en-US/07-Bridge与权限如何裁剪.m
 import ch08En from '../../../wiki/mf-arch/en-US/08-样式隔离与Portal如何生效.md?raw';
 import ch09En from '../../../wiki/mf-arch/en-US/09-扩展点从目录到上屏.md?raw';
 import ch10En from '../../../wiki/mf-arch/en-US/10-Vue挂载与iframe握手.md?raw';
+import ch11En from '../../../wiki/mf-arch/en-US/11-宿主数据主题如何投递.md?raw';
 import { nestPluginAppDevToc } from '@/views/pluginAppDev/assemble';
 import { assembleMfArch } from './assemble';
 
@@ -42,6 +44,7 @@ const ZH = {
 		ch08Zh,
 		ch09Zh,
 		ch10Zh,
+		ch11Zh,
 	],
 };
 
@@ -58,6 +61,7 @@ const EN = {
 		ch08En,
 		ch09En,
 		ch10En,
+		ch11En,
 	],
 };
 

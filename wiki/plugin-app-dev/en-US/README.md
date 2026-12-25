@@ -10,7 +10,8 @@ The current host API version on the main site is **`1.0.0`**. `hostApiRange` in 
 2. [Where the main site can host a plugin, and what you can get](./02-主站接入点与宿主能力.md): every real main-site page, every opening on that page, which kind of plugin belongs there, and which data and commands it can read.
 3. [Registry fields](./03-注册表字段全解.md): the meaning, default, and conflict rules of every manifest field.
 4. [HostBridge and permissions](./04-HostBridge与权限.md): every `api` method and parameter a plugin can receive.
-5. Follow the form that matches yours:
+5. [Host data topics](./14-宿主数据主题.md): how an already open plugin refetches its own list after a successful host write. The manifest, methods, and envelope are in this chapter.
+6. Follow the form that matches yours:
    - [Trusted React sub-app](./05-React可信子应用.md)
    - [Trusted Vue sub-app](./06-Vue可信子应用.md)
    - [Multi-page and route-only sub-apps](./07-多页与仅路由子应用.md)
@@ -19,7 +20,7 @@ The current host API version on the main site is **`1.0.0`**. `hostApiRange` in 
    - [Extension-point plugins](./10-扩展点插件.md)
    - [Standalone-window plugins](./11-独立窗插件.md)
    - [Multi-expose plugin repository](./12-多expose插件仓.md)
-6. [Publish, list, and accept](./13-发布上架与验收.md)
+7. [Publish, list, and accept](./13-发布上架与验收.md)
 
 ## Fictional projects in this guide
 

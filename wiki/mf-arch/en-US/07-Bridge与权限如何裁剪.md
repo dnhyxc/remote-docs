@@ -94,6 +94,7 @@ export function createHostBridge(
 			off: (event: string, handler: (data?: unknown) => void) =>
 				eventBus.off(d.id, event, handler),
 			emit: (event: string, data?: unknown) => eventBus.emit(d.id, event, data),
+			// onTopic / offTopic are spread in only when permissions contain event:topic and host.topics is non-empty
 		},
 	};
 
@@ -368,6 +369,8 @@ api.event.on('locale', (next) => { /* switch copy */ });
 
 The bus hangs on `globalThis`; the kit’s `.` and `./react` two bundle entries share one copy. `unloadPlugin` will `eventBus.clearPlugin(id)`, so handlers are not still alive after unload.
 
+`on` / `off` / `emit` are always attached; the key is `pluginId:event`. Host data topics use another table: `onTopic` / `emitTopic`. The bridge attaches those two methods only when the manifest declares both `event:topic` and a non-empty `host.topics`. Why list refresh does not use `point.subscribe`, and does not `emit` inside save functions, is in [11](./11-宿主数据主题如何投递.md).
+
 ---
 
 ## 8. How iframe RPC reuses the same permission set
@@ -380,6 +383,7 @@ An untrusted plugin does not receive the `api` object. In `attachIframeBridge`, 
 | `ui.showToast` | `api.ui.showToast` | `UI_DENIED` |
 | `ui.downloadBlob` | `api.ui.downloadBlob` | `UI_DENIED` |
 | `ui.pickLocalFiles` | `api.ui.pickLocalFiles` | `UI_DENIED` |
+| `event.onTopic` / `event.offTopic` | `api.event.onTopic` on the bridge; on success the Host pushes the envelope back to the iframe as `type: "topic"` | `EVENT_TOPIC_DENIED` if the bridge has no `onTopic`; `INVALID_TOPIC` if the topic name is empty |
 | Other | Check `extraRpc` first | Otherwise `UNKNOWN_RPC` |
 
 Therefore even if an untrusted plugin forges an RPC method name, it cannot call unauthorized capabilities. Extra RPCs in this repository (ebook.*) read `bridge.api.modules.point`; when the other party does not have `modules:point`, point is null, and the call returns safely.
@@ -418,6 +422,7 @@ ensurePlugin
       → createHostBridge (for activate)
           → allow = Set(permissions)
           → hang theme/locale/event
+          → if event:topic and host.topics is non-empty, also hang onTopic / offTopic
           → hang ui / navigate / http / speech / window by permission
           → buildModules(allow, descriptor)
           → deepFreeze({ api, plugin })
@@ -437,3 +442,4 @@ PluginHostView render
 4. After the Bridge is frozen, how does `PluginHostView` update locale?
 5. How many times is `createHostBridge` called in one successful load? In which states does each call happen?
 6. When an iframe calls `http.get`, does the permission check happen at the RPC layer, or by whether `api.http` exists?
+7. If the manifest has no `event:topic`, what is `api.event.onTopic`? Topic delivery is in [11](./11-宿主数据主题如何投递.md).

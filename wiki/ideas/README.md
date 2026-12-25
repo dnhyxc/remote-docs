@@ -24,11 +24,13 @@
 | [ebook/前台删除标记.md](./ebook/前台删除标记.md) | **前台删除标记**（M1/M2 已落地，M3 管理端恢复未做）：书主删除只写新列 `removed_at`，不删行、不碰违规下架；书架和公开大厅都不再列出；实现归档见 [前台删除标记](../ebook/前台删除标记.md) |
 | [ebook/读书笔记插件.md](./ebook/读书笔记插件.md) | **EPUB 按书读书笔记**（已落地需求/方案）：阅读页通用 `panel` 槽，图标在全书想法左侧，正文进与 MOKE 相同的右栏。笔记用无标题 `RichEditor` 和 `NotePreview`；已保存默认预览，未保存默认编辑。已落地实现见 [../plugins/阅读页分栏槽.md](../plugins/阅读页分栏槽.md) 与 [../ebook/读书笔记接口.md](../ebook/读书笔记接口.md) |
 | [MySQL按域拆库.md](./MySQL按域拆库.md) | **单库按域拆开**（规划）：同一 MySQL 实例四个 schema；默认库留账号、支付、配置、分享和知识库，英语、电子书、对话各一个进程级 DataSource；`RENAME` 搬表，按英语→电子书→对话三次上线 |
-| [plugins/插件中心应用位置.md](./plugins/插件中心应用位置.md) | **插件中心卡片标明应用位置**（规划）：从 `host.surface` / `slot`、`layout`、`areaMenu`、`menu` 推导「电子书阅读页 · 右侧分栏」这类标签；不改注册表、不加 `appliesTo` 字段 |
+| [plugins/插件中心应用位置.md](./plugins/插件中心应用位置.md) | **插件中心卡片标明应用位置**（规划底稿，已落地）：从 `host.surface` / `slot`、`layout`、`areaMenu`、`menu` 推导「电子书阅读页 · 右侧分栏」这类标签；不改注册表、不加 `appliesTo` 字段；实现主文档见 [../plugins/插件中心应用位置.md](../plugins/插件中心应用位置.md) |
 | [plugins/预览统一入口.md](./plugins/预览统一入口.md) | **micro-apps 预览统一入口**（M1–M3 已落地）：`preview-hub`（8999）静态清单聚合插件仓 / 文档仓 / 演示 Remote；点卡片新标签打开，离线不可点 |
 | [plugins/预览目录自动收集.md](./plugins/预览目录自动收集.md) | **预览目录自动收集**（规划）：本地请求 `localhost:9002`、线上请求 `dnhyxc.cn:9002` 的 `/remotes/plugins-registry.json`；分组沿用宿主 `catalogKind`，文档按 `remoteDocs` 识别；预览打开条目 `entry` 源站加 `routePath` |
 | [plugins/抽屉插件预览.md](./plugins/抽屉插件预览.md) | **抽屉插件本地预览**（规划）：只改 `9008` 的预览摆放。抽屉路由写 `handle.shell=drawer`，`Layout` 套一层与 `pointDrawerWidth` 同宽的抽屉；`views/**`、mock 和主项目不改 |
 | [plugins/阅读页插件接线.md](./plugins/阅读页插件接线.md) | **阅读页插件接线收口**（工作区已落地）：`read.tsx` 不再手写预加载、关槽、藏起和多处 `HostPoint`；federation 新增 `useHostPointPage`，按目录槽位接管页面自挂点生命周期。同类插件只改注册表和插件仓 |
+| [plugins/插件数据主题.md](./plugins/插件数据主题.md) | **宿主到插件的数据主题**（已落地，规划底稿）：主题名以注册表 `host.topics` 并集为准，不再写死 `hostTopics.ts`。现行实现与全代码对照见 [../plugins/宿主数据主题通知.md](../plugins/宿主数据主题通知.md) |
+| [plugins/插件写入识别.md](./plugins/插件写入识别.md) | **宿主写入路径改由注册表声明**（已落地，规划底稿）：插件用 `host.writes` 登记自己关心的接口，宿主收成并集后再按主题投递。现行实现见 [../plugins/宿主数据主题通知.md](../plugins/宿主数据主题通知.md) |
 | [plugins/全站插件接入.md](./plugins/全站插件接入.md) | **全站插件接入收口**（规划）：按挂载面只保留四套公共入口。并补上词库文字触发器、生词按 `routePath` 查找、布局整页卸载时关闭带 `scope` 的词库抽屉 |
 | [plugins/插件接入点统一.md](./plugins/插件接入点统一.md) | **插件接入点统一**（规划）：扩展点只由 toolbar / toggle / page / command 四种角色、一份叠放表和一份命令闭集组成；开关只留槽位会话。新插件填同一张清单，不再为每个点手写槽位参数 |
 | [plugins/插件预留扩展点.md](./plugins/插件预留扩展点.md) | **插件预留扩展点**（规划）：单词库、语句库、错题集、今日复习、我的收藏、每日阅读各登记一个扩展点，槽位同一套，挂在共用卡片和顶栏上。之后往其中一处加插件只改注册表和子项目 |

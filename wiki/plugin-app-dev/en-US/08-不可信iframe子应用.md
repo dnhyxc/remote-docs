@@ -211,6 +211,8 @@ Built-in methods:
 | `ui.showToast` | `[{ message, type? }]` | `ui:toast` |
 | `ui.downloadBlob` | `[{ fileName, data, mimeType? }]` | `ui:toast` |
 | `ui.pickLocalFiles` | `[{ accept?, multiple?, title? }]` | `ui:toast` |
+| `event.onTopic` | `[topic]` | `event:topic`, and `host.topics` is non-empty. The topic name must also be in that array before the host actually registers it |
+| `event.offTopic` | `[topic]` | Same as above |
 
 The main site also prepares extra RPCs for untrusted plugins on the reading page. The names are historical APIs; internally they forward to the `ebook.read` extension point:
 
@@ -224,7 +226,7 @@ The main site also prepares extra RPCs for untrusted plugins on the reading page
 
 These extra methods are only meaningful when `modules.point` actually exists on that iframe plugin's bridge, so the manifest still needs `modules:point` and a valid `host.surface`. A regular full-page sandbox app does not use them.
 
-Current iframe clients usually implement `navigate` and `event` as no-ops. Theme and locale follow `init` / `locale` / `appearance`.
+The current iframe client implements `navigate`, and `event.on` / `off` / `emit`, as no-ops. `event.onTopic` / `offTopic` are sent to the host, and the host pushes the envelope back as `type: "topic"`. If the manifest does not declare both `event:topic` and a non-empty `host.topics`, the RPC returns `EVENT_TOPIC_DENIED`. If the topic name is outside the list, the RPC still succeeds, but the host does not register it and the notice does not reach the handler. Appearance and locale still follow `init` / `locale` / `appearance`. The integration steps and envelope are in [Host data topics](./14-宿主数据主题.md).
 
 ## 6. Manifest
 

@@ -185,6 +185,8 @@ The iframe sends `{ type: 'rpc', id, method, args }`. Host:
 
 `dispatchRpc` first looks up `extraRpc[method]`, then the built-in table. The built-in table calls `bridge.api` directly; if the matching field is not present, throw `HTTP_DENIED` / `UI_DENIED`. Details in [07 section 8](./07-Bridge与权限如何裁剪.md).
 
+`event.onTopic` / `event.offTopic` do not go through that built-in table. The Host handles them before `dispatchRpc`: it registers a forwarder only when the bridge has `onTopic`, then pushes `{ type: 'topic', topic, data: envelope }` back to the iframe. `event.on` / `off` / `emit` are still no-ops in the current iframe client. Details are in [11](./11-宿主数据主题如何投递.md).
+
 This repo’s `PluginHostPage` puts ebook and other extra methods into `iframeBridge.extraRpc`. Those methods then read `bridge.api.modules.point`.
 
 ---

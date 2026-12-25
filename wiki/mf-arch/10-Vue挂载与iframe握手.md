@@ -185,6 +185,8 @@ iframe 发 `{ type: 'rpc', id, method, args }`。Host：
 
 `dispatchRpc` 先查 `extraRpc[method]`，再走内置表。内置表直接调 `bridge.api`，没挂对应字段就抛 `HTTP_DENIED` / `UI_DENIED`。详见 [07 第 8 节](./07-Bridge与权限如何裁剪.md)。
 
+`event.onTopic` / `event.offTopic` 不走这张内置表。Host 在进入 `dispatchRpc` 之前单独处理：桥上有 `onTopic` 才登记转发，之后用 `{ type: 'topic', topic, data: envelope }` 推回 iframe。`event.on` / `off` / `emit` 在当前 iframe 客户端仍是空操作。细节见 [11](./11-宿主数据主题如何投递.md)。
+
 本仓 `PluginHostPage` 把 ebook 等额外方法放进 `iframeBridge.extraRpc`。这些方法内部再读 `bridge.api.modules.point`。
 
 ---

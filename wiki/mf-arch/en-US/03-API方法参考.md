@@ -338,7 +338,23 @@ Dispatch. A single handler throwing only logs and does not affect other handlers
 
 #### `eventBus.clearPlugin(pluginId)`
 
-On unload, clear all listeners for that plugin.
+On unload, clear all listeners for that plugin, including topic listeners and the topic gate.
+
+#### `eventBus.onTopic(pluginId, topic, handler)`
+
+Register by topic name. Returns an unsubscribe function. Delivery still goes through that plugin’s topic gate.
+
+#### `eventBus.offTopic(pluginId, topic, handler)`
+
+Unsubscribe from a topic with the same function reference.
+
+#### `eventBus.emitTopic(topic, pending)`
+
+`pending.surface` is required. `pending.data` is an optional locator hint. Plugins that pass the gate receive `{ topic, surface, pluginId, data }`. `pluginId` is the receiver.
+
+#### `eventBus.setTopicGate(pluginId, gate)`
+
+Written by `createHostBridge`. `null` clears that plugin’s gate. The meanings of `gate.permissions`, `gate.topics`, and optional `gate.surface` are in [11](./11-宿主数据主题如何投递.md).
 
 #### `createPluginSyncBus(config)`
 
@@ -863,6 +879,47 @@ App-level fullscreen. Plugins go through `api.ui.setAppFullscreen`. Layout mount
 | `config.tauriEvent` | Tauri event name; default equals channel |
 | `config.logTag` | Log prefix |
 
+### 3.8 Host data topics
+
+These functions are not re-exported from `@/federation`. Business pages should not call them directly; write notices are triggered by the shared HTTP client. The principles are in [11](./11-宿主数据主题如何投递.md).
+
+#### `installHostWriteNotify()`
+
+Attach the write listener to the shared `HttpClient`. `runtime/index.ts` calls it through `queueMicrotask`.
+
+#### `declaredHostWrites()`
+
+Return every valid `host.writes` entry in the registry. Listing is ignored.
+
+#### `matchHostWrite(mutation)`
+
+| Parameter | Role |
+| --- | --- |
+| `mutation.method` | `GET` / `HEAD` return an empty array |
+| `mutation.path` | Path used for recognition |
+| `mutation.body` | Request body, used to read `hint` |
+| `mutation.data` | Successful response data, used to read `hint` |
+
+Returns an array of hits. Each item has `topic`, `surface`, and optional `data`.
+
+#### `declaredHostTopics()`
+
+Union of `host.topics` on enabled plugins that declared `event:topic`.
+
+#### `publishHostTopic(topic, data, page)`
+
+| Parameter | Role |
+| --- | --- |
+| `topic` | Topic name |
+| `data` | Locator hint or `undefined` |
+| `page.surface` | Page |
+
+Returns if nobody subscribed. The same topic delivers only the last write in about 50ms.
+
+#### `setHttpMutationListener(listener)`
+
+Exported from `fetch.ts`. `listener` receives `HttpMutation`: `method`, `path`, `body`, `data`. Pass `null` to detach.
+
 ---
 
 ## 4. Bridge that plugins should consume
@@ -883,7 +940,11 @@ Requires `nav:subtree`. `to` must fall under its own `routePath`.
 
 ### `api.event.on(event, handler)` / `off` / `emit`
 
-Subscribe to Host hot-pushed `locale`, `theme`, or the plugin’s own events.
+Subscribe to Host hot-pushed `locale`, `theme`, or the plugin’s own events. This is an in-plugin channel. A highlight save on the main site does not travel here.
+
+### `api.event.onTopic(topic, handler)` / `offTopic(topic, handler)`
+
+Requires both `event:topic` and a non-empty `host.topics`; otherwise these methods are absent. `topic` must also be in `host.topics`. `onTopic` returns an unsubscribe function. The callback argument is the envelope, not the list. Fields and delivery rules are in [11](./11-宿主数据主题如何投递.md).
 
 ### `api.http.get/post/put/delete`
 

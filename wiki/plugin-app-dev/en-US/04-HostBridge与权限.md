@@ -42,8 +42,12 @@ An event bus isolated by plugin `id`. Events emitted by plugin A cannot be heard
 | `on(event, handler)` | `event: string`, `handler(data?: unknown)` | Subscribe. The host pushes `locale` and `theme`. |
 | `off(event, handler)` | Must pass the same function reference used originally | Unsubscribe. |
 | `emit(event, data?)` | Custom event name and payload | Broadcasts only inside this plugin. |
+| `onTopic(topic, handler)` | `topic: string`, `handler(envelope?: unknown)` | Subscribe to a host data topic. Returns an unsubscribe function. Requires permission `event:topic` and a non-empty `host.topics`; the topic name must also be in that array |
+| `offTopic(topic, handler)` | Topic name, and the same function reference used originally | Unsubscribe from a topic. Same conditions as `onTopic` |
 
-When a plugin is unmounted, the host clears all listeners under that `id`. You should still `off` yourself in `deactivate` or on component unmount, to avoid stacked listeners after remounts.
+`on` / `off` / `emit` are always present and only send inside this plugin. `onTopic` / `offTopic` are `undefined` without the configuration. Topic names, envelope fields, manifest `host.writes`, and why `point.subscribe` must not refresh a list, are in [Host data topics](./14-宿主数据主题.md).
+
+When a plugin is unmounted, the host clears all listeners under that `id`, including topic listeners. You should still unsubscribe yourself in `deactivate` or on component unmount, to avoid stacked listeners after remounts.
 
 ## Permission `ui:toast` → `api.ui`
 
@@ -269,6 +273,11 @@ export type HostBridgeProps = {
       on: (event: string, handler: (data?: unknown) => void) => void;
       off: (event: string, handler: (data?: unknown) => void) => void;
       emit: (event: string, data?: unknown) => void;
+      onTopic?: (
+        topic: string,
+        handler: (envelope?: unknown) => void,
+      ) => () => void;
+      offTopic?: (topic: string, handler: (envelope?: unknown) => void) => void;
     };
     http?: {
       get: <T = unknown>(url: string, config?: { silent?: boolean }) => Promise<T>;
@@ -350,5 +359,6 @@ export type HostBridgeProps = {
 | `ui:window` | `window.*`, and it must be an official plugin with a valid `popout` |
 | `modules:chat` | `modules.openThread` |
 | `modules:point` | `modules.point`, and `host.surface` must be a registered extension point |
+| `event:topic` | `event.onTopic` `event.offTopic`, and `host.topics` must be non-empty |
 
 Request only the permissions you actually call. Extra entries do not add buttons to the UI; missing entries make the corresponding fields `undefined`.

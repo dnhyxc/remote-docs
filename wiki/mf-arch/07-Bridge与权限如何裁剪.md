@@ -94,6 +94,7 @@ export function createHostBridge(
 			off: (event: string, handler: (data?: unknown) => void) =>
 				eventBus.off(d.id, event, handler),
 			emit: (event: string, data?: unknown) => eventBus.emit(d.id, event, data),
+			// 仅当 permissions 含 event:topic 且 host.topics 非空时才展开 onTopic / offTopic
 		},
 	};
 
@@ -368,6 +369,8 @@ api.event.on('locale', (next) => { /* 换文案 */ });
 
 总线挂在 `globalThis`，kit 的 `.` 与 `./react` 两个打包入口共用一份。`unloadPlugin` 会 `eventBus.clearPlugin(id)`，避免卸载后 handler 还活着。
 
+`on` / `off` / `emit` 始终挂上，键是 `pluginId:event`。宿主数据主题走另一张表：`onTopic` / `emitTopic`。只有清单同时声明 `event:topic` 和非空 `host.topics` 时，桥才挂这两个方法。为什么列表刷新不走 `point.subscribe`、也不在保存函数里 `emit`，见 [11](./11-宿主数据主题如何投递.md)。
+
 ---
 
 ## 8. iframe RPC 如何复用同一套权限
@@ -380,6 +383,7 @@ api.event.on('locale', (next) => { /* 换文案 */ });
 | `ui.showToast` | `api.ui.showToast` | `UI_DENIED` |
 | `ui.downloadBlob` | `api.ui.downloadBlob` | `UI_DENIED` |
 | `ui.pickLocalFiles` | `api.ui.pickLocalFiles` | `UI_DENIED` |
+| `event.onTopic` / `event.offTopic` | 桥上的 `api.event.onTopic`；成功后宿主用 `type: "topic"` 把信封推回 iframe | 桥上没有 `onTopic` 时 `EVENT_TOPIC_DENIED`；主题名为空时 `INVALID_TOPIC` |
 | 其它 | 先查 `extraRpc` | 否则 `UNKNOWN_RPC` |
 
 因此不可信插件即使伪造 RPC 方法名，也调不到未授权能力。本仓额外 RPC（ebook.*）读的是 `bridge.api.modules.point`；对方没有 `modules:point` 时 point 为 null，调用安全返回。
@@ -418,6 +422,7 @@ ensurePlugin
       → createHostBridge（activate 用）
           → allow = Set(permissions)
           → 挂 theme/locale/event
+          → 有 event:topic 且 host.topics 非空时再挂 onTopic / offTopic
           → 按权限挂 ui / navigate / http / speech / window
           → buildModules(allow, descriptor)
           → deepFreeze({ api, plugin })
@@ -437,3 +442,4 @@ PluginHostView 渲染
 4. Bridge 冻结后，`PluginHostView` 如何更新 locale？
 5. `createHostBridge` 在一次成功加载里会被调用几次？各发生在什么状态？
 6. iframe 调 `http.get` 时，权限检查发生在 RPC 层还是 `api.http` 是否存在？
+7. 清单没有 `event:topic` 时，`api.event.onTopic` 是什么？主题投递见 [11](./11-宿主数据主题如何投递.md)。
