@@ -16,6 +16,7 @@ import ch08Zh from '../../../wiki/mf-arch/08-样式隔离与Portal如何生效.m
 import ch09Zh from '../../../wiki/mf-arch/09-扩展点从目录到上屏.md?raw';
 import ch10Zh from '../../../wiki/mf-arch/10-Vue挂载与iframe握手.md?raw';
 import ch11Zh from '../../../wiki/mf-arch/11-宿主数据主题如何投递.md?raw';
+import ch12Zh from '../../../wiki/mf-arch/12-主子全局通道如何投递.md?raw';
 import readmeEn from '../../../wiki/mf-arch/en-US/README.md?raw';
 import ch01En from '../../../wiki/mf-arch/en-US/01-实现原理.md?raw';
 import ch02En from '../../../wiki/mf-arch/en-US/02-维护指南.md?raw';
@@ -28,6 +29,7 @@ import ch08En from '../../../wiki/mf-arch/en-US/08-样式隔离与Portal如何�
 import ch09En from '../../../wiki/mf-arch/en-US/09-扩展点从目录到上屏.md?raw';
 import ch10En from '../../../wiki/mf-arch/en-US/10-Vue挂载与iframe握手.md?raw';
 import ch11En from '../../../wiki/mf-arch/en-US/11-宿主数据主题如何投递.md?raw';
+import ch12En from '../../../wiki/mf-arch/en-US/12-主子全局通道如何投递.md?raw';
 import { nestPluginAppDevToc } from '@/views/pluginAppDev/assemble';
 import { assembleMfArch } from './assemble';
 
@@ -45,6 +47,7 @@ const ZH = {
 		ch09Zh,
 		ch10Zh,
 		ch11Zh,
+		ch12Zh,
 	],
 };
 
@@ -62,6 +65,7 @@ const EN = {
 		ch09En,
 		ch10En,
 		ch11En,
+		ch12En,
 	],
 };
 

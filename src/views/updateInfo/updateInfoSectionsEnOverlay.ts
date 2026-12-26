@@ -2514,4 +2514,14 @@ export const UPDATE_INFO_BULLETS_EN: Record<
 		description:
 			'Embedded plugins (such as All Highlights and reading ideas) now follow host data changes through registry-declared host data topics. Whether a write comes from a host page or from a plugin itself, a successful add, update, or delete wakes subscribed plugins for that page and refreshes their lists automatically—no need to reopen the panel. Rapid consecutive operations are coalesced into one refresh, and failed requests do not trigger one. The plugin registry field help now also documents the topic permission and write-recognition fields so new plugins can be configured per page.',
 	},
+	's25-140': {
+		title: 'Main site and plugins exchange live payloads by channel name',
+		description:
+			'Main-site pages and plugins that declare channel capability can now exchange current selections, filters, drafts, or completion states immediately by channel name, without waiting for a data save. Each channel keeps its last value, so pages or plugins opened later can read the current value and who wrote it right away. Only plugins that declare this capability in the registry can join; others are unaffected. Channel values live only in the current window and must be written again after a refresh, while data that must persist still goes through the API. The registry field help now also documents the channel permission and optional name list.',
+	},
+	's25-141': {
+		title: 'More accurate Plugin Center categories and locations',
+		description:
+			'Plugins that only declare data-notification or channel capability without being embedded in a business page are no longer misfiled under Plugins; they now appear under Apps with their standalone route location. Location labels for genuinely embedded plugins and the Enter button behavior remain unchanged.',
+	},
 };

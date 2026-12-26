@@ -187,6 +187,8 @@ iframe 发 `{ type: 'rpc', id, method, args }`。Host：
 
 `event.onTopic` / `event.offTopic` 不走这张内置表。Host 在进入 `dispatchRpc` 之前单独处理：桥上有 `onTopic` 才登记转发，之后用 `{ type: 'topic', topic, data: envelope }` 推回 iframe。`event.on` / `off` / `emit` 在当前 iframe 客户端仍是空操作。细节见 [11](./11-宿主数据主题如何投递.md)。
 
+`channel.on` / `channel.off` 同样在 `dispatchRpc` 之前单独处理。订阅成功后用 `{ type: 'channel', name, data: envelope }` 推回 iframe；已有快照则立刻补推一次。`channel.set` / `channel.get` 走内置表，直接调 `bridge.api.channel`。细节见 [12](./12-主子全局通道如何投递.md)。
+
 本仓 `PluginHostPage` 把 ebook 等额外方法放进 `iframeBridge.extraRpc`。这些方法内部再读 `bridge.api.modules.point`。
 
 ---

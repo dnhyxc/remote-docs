@@ -18,6 +18,7 @@ const CHAPTER_FILES = [
 	'12-多expose插件仓.md',
 	'13-发布上架与验收.md',
 	'14-宿主数据主题.md',
+	'15-主子全局通道.md',
 ] as const;
 
 /**

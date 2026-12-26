@@ -213,6 +213,14 @@ export function App() {
 | `ui.pickLocalFiles` | `[{ accept?, multiple?, title? }]` | `ui:toast` |
 | `event.onTopic` | `[topic]` | `event:topic`，且 `host.topics` 非空。主题名还必须在该数组里，宿主才会真正登记 |
 | `event.offTopic` | `[topic]` | 同上 |
+| `channel.on` | `[name, opts?]` | 须有 `event:channel`。`opts` 可含 `{ scope: 'plugin' }`。若写了非空 `host.channels`，短名还必须在该数组里，宿主才会真正登记 |
+| `channel.off` | `[name, opts?]` | 同上。`opts.scope` 须与订阅时一致 |
+| `channel.set` | `[name, data, opts?]` | 同上。`opts` 可含 `to`、`scope`。写了名单且名字在名单外，或未挂方法时 `CHANNEL_DENIED` |
+| `channel.get` | `[name, opts?]` | 同上。客户端平时读本地快照，这条 RPC 给宿主桥备用 |
+| `channel.request` | `[name, data, opts?]` | 同上。`opts` 可含 `to`、`timeoutMs`、`scope`。省略 `to` 时默认问主站 |
+| `channel.handle` | `[name, opts?]` | 同上。登记问答处理函数 |
+| `channel.unhandle` | `[name, opts?]` | 同上。取消问答登记 |
+| `channel.reply` | `[id, ok, valueOrError]` | 插件回答宿主推来的 `channel-ask`。业务代码走 `handle`，不要直接发这条 RPC |
 
 主站还为阅读页不可信插件准备了额外 RPC，名称是历史接口，内部转到 `ebook.read` 扩展点：
 
@@ -227,6 +235,8 @@ export function App() {
 这些额外方法只有在该 iframe 插件的 bridge 上确实存在 `modules.point` 时才有意义，因此清单仍需 `modules:point` 和合法的 `host.surface`。普通整页沙箱应用用不到它们。
 
 当前 iframe 客户端把 `navigate`，以及 `event.on` / `off` / `emit` 做成空操作。`event.onTopic` / `offTopic` 会发给宿主，宿主再把信封以 `type: "topic"` 推回来。清单没有同时声明 `event:topic` 和非空 `host.topics` 时，RPC 返回 `EVENT_TOPIC_DENIED`。主题名不在名单里时，RPC 仍成功，但宿主不登记，通知到不了处理函数。外观和语言仍以 `init` / `locale` / `appearance` 为准。接法和信封见 [宿主数据主题](./14-宿主数据主题.md)。
+
+`api.channel` 同样走 RPC。插件侧签名是 `get(name, opts?)`、`set(name, data, opts?)`、`on(name, handler, opts?)`、`off(name, handler, opts?)`、`request(name, data, opts?)`、`handle(name, handler, opts?)`。`set` / `request` 返回 Promise。`on` 没有 `fireImmediately`。订阅成功后宿主用 `type: "channel"` 推送信封；若已有快照会立刻补推一次。客户端缓存快照，让 `get` 保持同步。清单没有 `event:channel` 时，RPC 返回 `CHANNEL_DENIED`。写了非空 `host.channels` 时，名单外的名字同样拒绝。每个参数的作用见 [主子全局通道](./15-主子全局通道.md) 第 5 节和第 5.10 节。
 
 ## 6. 清单
 

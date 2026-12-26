@@ -356,6 +356,18 @@ Unsubscribe from a topic with the same function reference.
 
 Written by `createHostBridge`. `null` clears that plugin’s gate. The meanings of `gate.permissions`, `gate.topics`, and optional `gate.surface` are in [11](./11-宿主数据主题如何投递.md).
 
+#### `channelBus.set(name, data, from)`
+
+After validating the channel name and payload, overwrite that channel’s snapshot and notify host listeners and declared plugins. `from` is `'host'` or a plugin id. A plugin write must pass the gate.
+
+#### `channelBus.get(name)`
+
+Return a clone of that channel’s snapshot. Never written, or an illegal name, returns `undefined`.
+
+#### `channelBus.onHost(name, handler)` / `offHost` / `onPlugin` / `offPlugin` / `setGate` / `clearPlugin`
+
+Host listeners do not check lists. Plugin listeners must pass the gate. `clearPlugin` clears that plugin’s listeners and gate, and keeps the snapshot. Details are in [12](./12-主子全局通道如何投递.md).
+
 #### `createPluginSyncBus(config)`
 
 | Parameter | Role |
@@ -906,6 +918,14 @@ Returns an array of hits. Each item has `topic`, `surface`, and optional `data`.
 
 Union of `host.topics` on enabled plugins that declared `event:topic`.
 
+#### `declaredHostChannels()`
+
+Union of written `host.channels` on enabled plugins that declared `event:channel`. Plugins that omitted the list add no names.
+
+#### `hostChannel.get/set/on/off`
+
+Main-site page channel API. `set` fixes `from` to `host`. Import from `@/federation`.
+
 #### `publishHostTopic(topic, data, page)`
 
 | Parameter | Role |
@@ -945,6 +965,10 @@ Subscribe to Host hot-pushed `locale`, `theme`, or the plugin’s own events. Th
 ### `api.event.onTopic(topic, handler)` / `offTopic(topic, handler)`
 
 Requires both `event:topic` and a non-empty `host.topics`; otherwise these methods are absent. `topic` must also be in `host.topics`. `onTopic` returns an unsubscribe function. The callback argument is the envelope, not the list. Fields and delivery rules are in [11](./11-宿主数据主题如何投递.md).
+
+### `api.channel.get/set/on/off`
+
+Requires `event:channel`; otherwise the whole object is absent. `host.channels` is optional; after a non-empty list is written, the name must also be on that list. The callback argument is the envelope `{ channel, data, from, pluginId }`. Fields and delivery rules are in [12](./12-主子全局通道如何投递.md).
 
 ### `api.http.get/post/put/delete`
 

@@ -371,6 +371,8 @@ The bus hangs on `globalThis`; the kit’s `.` and `./react` two bundle entries 
 
 `on` / `off` / `emit` are always attached; the key is `pluginId:event`. Host data topics use another table: `onTopic` / `emitTopic`. The bridge attaches those two methods only when the manifest declares both `event:topic` and a non-empty `host.topics`. Why list refresh does not use `point.subscribe`, and does not `emit` inside save functions, is in [11](./11-宿主数据主题如何投递.md).
 
+Named channels use `api.channel`. The bridge attaches `get` / `set` / `on` / `off` when the manifest declares `event:channel`. `host.channels` is optional and tightens names only when a non-empty list is written. Delivery, snapshots, and iframe replay are in [12](./12-主子全局通道如何投递.md).
+
 ---
 
 ## 8. How iframe RPC reuses the same permission set
@@ -384,6 +386,8 @@ An untrusted plugin does not receive the `api` object. In `attachIframeBridge`, 
 | `ui.downloadBlob` | `api.ui.downloadBlob` | `UI_DENIED` |
 | `ui.pickLocalFiles` | `api.ui.pickLocalFiles` | `UI_DENIED` |
 | `event.onTopic` / `event.offTopic` | `api.event.onTopic` on the bridge; on success the Host pushes the envelope back to the iframe as `type: "topic"` | `EVENT_TOPIC_DENIED` if the bridge has no `onTopic`; `INVALID_TOPIC` if the topic name is empty |
+| `channel.on` / `channel.off` | `api.channel.on` on the bridge; on success the Host pushes the envelope back as `type: "channel"`, and replays an existing snapshot once | `CHANNEL_DENIED` if the bridge has no `channel`; `INVALID_CHANNEL` if the channel name is empty |
+| `channel.set` / `channel.get` | `api.channel.set` / `get` | `CHANNEL_DENIED` if the bridge has no `channel` |
 | Other | Check `extraRpc` first | Otherwise `UNKNOWN_RPC` |
 
 Therefore even if an untrusted plugin forges an RPC method name, it cannot call unauthorized capabilities. Extra RPCs in this repository (ebook.*) read `bridge.api.modules.point`; when the other party does not have `modules:point`, point is null, and the call returns safely.
@@ -423,6 +427,7 @@ ensurePlugin
           → allow = Set(permissions)
           → hang theme/locale/event
           → if event:topic and host.topics is non-empty, also hang onTopic / offTopic
+          → if event:channel, also hang api.channel
           → hang ui / navigate / http / speech / window by permission
           → buildModules(allow, descriptor)
           → deepFreeze({ api, plugin })
@@ -443,3 +448,4 @@ PluginHostView render
 5. How many times is `createHostBridge` called in one successful load? In which states does each call happen?
 6. When an iframe calls `http.get`, does the permission check happen at the RPC layer, or by whether `api.http` exists?
 7. If the manifest has no `event:topic`, what is `api.event.onTopic`? Topic delivery is in [11](./11-宿主数据主题如何投递.md).
+8. If the manifest has no `event:channel`, what is `api.channel`? Channel delivery is in [12](./12-主子全局通道如何投递.md).

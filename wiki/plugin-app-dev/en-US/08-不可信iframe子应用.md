@@ -213,6 +213,14 @@ Built-in methods:
 | `ui.pickLocalFiles` | `[{ accept?, multiple?, title? }]` | `ui:toast` |
 | `event.onTopic` | `[topic]` | `event:topic`, and `host.topics` is non-empty. The topic name must also be in that array before the host actually registers it |
 | `event.offTopic` | `[topic]` | Same as above |
+| `channel.on` | `[name, opts?]` | Requires `event:channel`. `opts` may include `{ scope: 'plugin' }`. If a non-empty `host.channels` is written, the short name must also be in that array before the host actually registers it |
+| `channel.off` | `[name, opts?]` | Same as above. `opts.scope` must match the subscribe call |
+| `channel.set` | `[name, data, opts?]` | Same as above. `opts` may include `to` and `scope`. If a list is written and the name is outside it, or methods are not attached, returns `CHANNEL_DENIED` |
+| `channel.get` | `[name, opts?]` | Same as above. The client normally reads the local snapshot; this RPC is a host-bridge fallback |
+| `channel.request` | `[name, data, opts?]` | Same as above. `opts` may include `to`, `timeoutMs`, and `scope`. Omitting `to` asks the host |
+| `channel.handle` | `[name, opts?]` | Same as above. Register a question handler |
+| `channel.unhandle` | `[name, opts?]` | Same as above. Unregister the question handler |
+| `channel.reply` | `[id, ok, valueOrError]` | The plugin answers a host `channel-ask`. Business code uses `handle` and does not send this RPC directly |
 
 The main site also prepares extra RPCs for untrusted plugins on the reading page. The names are historical APIs; internally they forward to the `ebook.read` extension point:
 
@@ -227,6 +235,8 @@ The main site also prepares extra RPCs for untrusted plugins on the reading page
 These extra methods are only meaningful when `modules.point` actually exists on that iframe plugin's bridge, so the manifest still needs `modules:point` and a valid `host.surface`. A regular full-page sandbox app does not use them.
 
 The current iframe client implements `navigate`, and `event.on` / `off` / `emit`, as no-ops. `event.onTopic` / `offTopic` are sent to the host, and the host pushes the envelope back as `type: "topic"`. If the manifest does not declare both `event:topic` and a non-empty `host.topics`, the RPC returns `EVENT_TOPIC_DENIED`. If the topic name is outside the list, the RPC still succeeds, but the host does not register it and the notice does not reach the handler. Appearance and locale still follow `init` / `locale` / `appearance`. The integration steps and envelope are in [Host data topics](./14-宿主数据主题.md).
+
+`api.channel` also goes through RPC. The plugin-facing signatures are `get(name, opts?)`, `set(name, data, opts?)`, `on(name, handler, opts?)`, `off(name, handler, opts?)`, `request(name, data, opts?)`, and `handle(name, handler, opts?)`. `set` / `request` return Promises. `on` has no `fireImmediately`. After a successful subscribe the host pushes the envelope as `type: "channel"`; if a snapshot already exists it is replayed once. The client caches snapshots so `get` stays synchronous. If the manifest has no `event:channel`, the RPC returns `CHANNEL_DENIED`. When a non-empty `host.channels` is written, names outside that list are also denied. Each parameter is explained in [Host and sub-app channels](./15-主子全局通道.md) sections 5 and 5.10.
 
 ## 6. Manifest
 

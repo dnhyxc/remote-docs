@@ -187,6 +187,8 @@ The iframe sends `{ type: 'rpc', id, method, args }`. Host:
 
 `event.onTopic` / `event.offTopic` do not go through that built-in table. The Host handles them before `dispatchRpc`: it registers a forwarder only when the bridge has `onTopic`, then pushes `{ type: 'topic', topic, data: envelope }` back to the iframe. `event.on` / `off` / `emit` are still no-ops in the current iframe client. Details are in [11](./11-宿主数据主题如何投递.md).
 
+`channel.on` / `channel.off` are also handled before `dispatchRpc`. After a successful subscribe the Host pushes `{ type: 'channel', name, data: envelope }` back to the iframe, and immediately replays an existing snapshot once. `channel.set` / `channel.get` go through the built-in table and call `bridge.api.channel` directly. Details are in [12](./12-主子全局通道如何投递.md).
+
 This repo’s `PluginHostPage` puts ebook and other extra methods into `iframeBridge.extraRpc`. Those methods then read `bridge.api.modules.point`.
 
 ---

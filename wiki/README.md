@@ -19,7 +19,7 @@
 | [`app/`](./app/)             | 前端壳层（构建、网络、文件选择）        | [app/README.md](./app/README.md)、[app/文档站新址.md](./app/文档站新址.md)、[app/插件卡片图标放大.md](./app/插件卡片图标放大.md) |
 | [`admin/`](./admin/)         | 运营后台（`dnhyxc-ai-admin`：分享管理、笔记预览、PM2 服务日志、后台布局） | [admin/README.md](./admin/README.md)                                                                                  |
 | [`plugins/`](./plugins/)    | 插件/微前端系统（MF、声明式扩展点、插件开发） | [plugins/README.md](./plugins/README.md)、[plugins/页面挂载Hook.md](./plugins/页面挂载Hook.md)、[plugins/阅读页分栏槽.md](./plugins/阅读页分栏槽.md)、[plugins/分栏笔记让位.md](./plugins/分栏笔记让位.md)、[plugins/清单缓存去重.md](./plugins/清单缓存去重.md) |
-| [`mf-arch/`](./mf-arch/)    | 微前端架构实现与维护（原理、维护、API、落地与调用链） | [mf-arch/README.md](./mf-arch/README.md) |
+| [`mf-arch/`](./mf-arch/)    | 微前端架构实现与维护（原理、维护、API、落地与调用链，含主题与通道投递） | [mf-arch/README.md](./mf-arch/README.md) |
 | [`tauri/`](./tauri/)         | Tauri 桌面特性（窗口、菜单、全屏）      | [tauri/Tauri窗口缩放揭示.md](./tauri/Tauri窗口缩放揭示.md)                                                                 |
 | [`auth/`](./auth/)           | 认证登录（路由守卫、单端互踢、SecretInput）      | [auth/README.md](./auth/README.md)、[auth/JWT策略单例.md](./auth/JWT策略单例.md)、[auth/路由认证.md](./auth/路由认证.md)、[auth/登录单端互踢.md](./auth/登录单端互踢.md)  |
 | [`style/`](./style/)         | 样式隔离（@scope、Portal、qiankun）    | [style/样式隔离实现.md](./style/样式隔离实现.md)                                                     |
@@ -391,7 +391,8 @@
 | 生词页变插件后面包屑父级不对 / 插件下架后生词入口还在 / 侧栏卡片配色 | [english/生词页插件化.md](./english/生词页插件化.md)（`findAreaPluginByRoute` + `useAreaPlugins`、内置 `Words.tsx` 删除、`bank` 面包屑分流、`words` 渐变） |
 | 插件开发文档与架构文档入口在哪 / 未登录能不能看 / 首页开发指南跳到哪 | [app/文档站新址.md](./app/文档站新址.md)（`/plugin-app-dev`、`/mf-arch` 白名单与 `getPluginAppDevAbsoluteUrl`，首页与错误页引导切换） |
 | 插件中心卡片怎么知道插件用在哪一页 / 想加新页面的位置文案 | [plugins/插件中心应用位置.md](./plugins/插件中心应用位置.md)（`pluginPlaces` 从 `host.surface/slot`、`layout`、`areaMenu`、`menu/injectRoute` 推导标签 + 27 条中英 `plugins.place.*`，规划底稿见 [ideas/plugins/插件中心应用位置.md](./ideas/plugins/插件中心应用位置.md)） |
-| 阅读页新增/删除划线后插件列表不刷新 / 宿主怎么给插件发业务数据 / 新插件怎么不改动主项目就收到写入通知 | [plugins/宿主数据主题通知.md](./plugins/宿主数据主题通知.md)（共享 `HttpClient` `notifyMutation` + 注册表 `host.writes`/`host.topics` 并集 + 50ms 合并 + `EventBus.emitTopic` 门闩 + `event.onTopic` iframe RPC；含全部改动前/后代码与逐行注释，历史单点通知见 [plugins/划线变更插件通知.md](./plugins/划线变更插件通知.md)） |
+| 阅读页新增/删除划线后插件列表不刷新 / 宿主怎么给插件发业务数据 / 新插件怎么不改动主项目就收到写入通知 | [plugins/宿主数据主题通知.md](./plugins/宿主数据主题通知.md)（共享 `HttpClient` `notifyMutation` + 注册表 `host.writes`/`host.topics` 并集 + 50ms 合并 + `EventBus.emitTopic` 门闩 + `event.onTopic` iframe RPC；实现已由 `federation/host/` 迁至 `federation/topics/`；含全部改动前/后代码与逐行注释，历史单点通知见 [plugins/划线变更插件通知.md](./plugins/划线变更插件通知.md)） |
+| 主站与插件怎么按通道名双向交换当场载荷 / 通道门闩与快照怎么看 / 为什么只有 `host.topics` 的独立路由插件被误分到插件 Tab | [plugins/主子全局通道.md](./plugins/主子全局通道.md)（`ChannelBus` 快照与门闩、`event:channel` / `host.channels`、`hostChannel` / `listenDeclaredChannels`、`api.channel` 与 iframe RPC；含全部改动前/后代码与逐行注释） · [plugins/能力声明插件分类修正.md](./plugins/能力声明插件分类修正.md)（`catalogKind` / `pluginPlaces` 按挂载槽判定） |
 
 ---
 

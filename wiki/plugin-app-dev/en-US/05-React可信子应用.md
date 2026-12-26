@@ -303,6 +303,7 @@ Then:
 - When you need to call main-site APIs, add `http:plugin-api` to the manifest, then use `api.http.get/post`.
 - When you need to navigate to a child path inside the app, add `nav:subtree`, and the target address must start with `/atelier-react-lab`.
 - If overlays or dropdowns portal to `document.body`, the host will try to pull them into the plugin scope. Still keep overlay roots inside the plugin tree to reduce style leakage.
+- To exchange a live payload with the main site by channel name, add `event:channel` to the manifest, then call `api.channel.on` / `set` / `get`. A trusted React Remote reads and writes synchronously. The steps are in [Host and sub-app channels](./15-主子全局通道.md).
 
 ## 9. Common failures
 

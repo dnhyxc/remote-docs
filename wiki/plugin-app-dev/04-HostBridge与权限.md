@@ -47,7 +47,94 @@ Vue 插件拿到的是同一份 `bridge`，只是由你在 `mount(el, bridge)` �
 
 `on` / `off` / `emit` 始终存在，只在本插件内部收发。`onTopic` / `offTopic` 没有配置时是 `undefined`。主题名、信封字段、注册表 `host.writes`，以及为什么不能用 `point.subscribe` 刷新列表，见 [宿主数据主题](./14-宿主数据主题.md)。
 
-卸载插件时，宿主会清掉该 `id` 下的全部监听，包括主题监听。你仍应在 `deactivate` 或组件卸载时自己取消，避免重复挂载叠监听。
+### `api.channel`
+
+须声明 `event:channel`，否则整个对象是 `undefined`。`host.channels` 可选；写出非空名单后，名单外的名字不能读写。共享通道不传 `scope`。私有回写仍写短名，并传 `{ scope: 'plugin' }`，宿主改写成 `{pluginId}.{name}`。每个方法的用法、错误码和实验室例子见 [主子全局通道](./15-主子全局通道.md)。
+
+`opts` 字段：
+
+| 字段 | 用在 | 作用 |
+| --- | --- | --- |
+| `scope: 'plugin'` | 全部方法 | 把短名改写成 `{pluginId}.{name}`。不传则走公开名 |
+| `to` | `set` / `request` | 定向目标。`'host'` 表示主站，字符串表示某个插件 id |
+| `timeoutMs` | `request` | 等待回答的毫秒数。省略时 5000 |
+
+#### `get(name, opts?)`
+
+| 参数 | 必填 | 作用 |
+| --- | --- | --- |
+| `name` | 是 | 短名 |
+| `opts.scope` | 否 | `'plugin'` 时读私有快照 |
+
+返回当前快照副本。从未写过、刷新后尚未再写、或写了名单且名字不在名单里，返回 `undefined`。可信 Remote 同步读总线。iframe 读本地缓存，须先 `on`。
+
+#### `set(name, data, opts?)`
+
+| 参数 | 必填 | 作用 |
+| --- | --- | --- |
+| `name` | 是 | 短名 |
+| `data` | 是 | 载荷。须能 `structuredClone`，JSON 长度不超过 64KB |
+| `opts.scope` | 否 | `'plugin'` 时写到 `{pluginId}.{name}` |
+| `opts.to` | 否 | 只投递给目标和主站，不改共享快照 |
+
+不传 `to` 时覆盖该通道快照并通知监听者。写了名单且名字不在名单里时抛 `CHANNEL_DENIED`。宿主通道被插件覆盖时也是 `CHANNEL_DENIED`。可信 Remote 同步返回。iframe 返回 Promise。
+
+#### `on(name, handler, fireImmediately?, opts?)`
+
+| 参数 | 必填 | 作用 |
+| --- | --- | --- |
+| `name` | 是 | 短名 |
+| `handler` | 是 | `(envelope) => void` |
+| `fireImmediately` | 否 | 可信 Remote 默认 `true`：已有快照时订阅当下先回放一次。iframe 客户端没有这个参数，第三个参数就是 `opts` |
+| `opts.scope` | 否 | `'plugin'` 时订私有通道 |
+
+返回取消函数。写了名单且名字不在名单里时返回空取消函数。
+
+#### `off(name, handler, opts?)`
+
+| 参数 | 必填 | 作用 |
+| --- | --- | --- |
+| `name` | 是 | 与订阅时相同的短名 |
+| `handler` | 是 | 当初的同一个函数引用 |
+| `opts.scope` | 否 | 当初用了 `{ scope: 'plugin' }`，退订时也要带上 |
+
+更省事的做法是调用 `on` 返回的取消函数。
+
+#### `request(name, data, opts?)`
+
+| 参数 | 必填 | 作用 |
+| --- | --- | --- |
+| `name` | 是 | 问答通道名。对方必须在同名上 `handle` |
+| `data` | 是 | 请求载荷 |
+| `opts.to` | 否 | 目标。插件省略时默认 `'host'` |
+| `opts.timeoutMs` | 否 | 超时毫秒。省略时 5000 |
+| `opts.scope` | 否 | `'plugin'` 时走私有全名 |
+
+返回 `Promise`，resolve 为对方 `handle` 的返回值。不改通道快照。
+
+#### `handle(name, handler, opts?)`
+
+| 参数 | 必填 | 作用 |
+| --- | --- | --- |
+| `name` | 是 | 与对方 `request` 使用的通道名一致 |
+| `handler` | 是 | `(envelope) => unknown \| Promise<unknown>`。返回值交给请求方 |
+| `opts.scope` | 否 | `'plugin'` 时登记在私有全名上 |
+
+返回取消函数。同一写入方在同一通道上后登记的会覆盖先登记的。
+
+信封字段：
+
+| 字段 | 含义 |
+| --- | --- |
+| `channel` | 插件侧看到的是自己传入的短名 |
+| `data` | 本次载荷。已经是克隆 |
+| `from` | `'host'` 或写入方插件 id |
+| `pluginId` | 接收方插件 id。主站监听者收到时是空字符串 |
+| `to` | 仅定向投递时出现 |
+
+可信 Remote 的 `get` / `set` 同步返回。iframe 的 `set` / `request` 返回 Promise，`get` 读本地缓存，`on` 没有 `fireImmediately`。通道名、快照、刷新后要重新写入，见第 15 章。
+
+卸载插件时，宿主会清掉该 `id` 下的全部监听，包括主题监听和通道监听。该插件写下的通道快照也会清掉。你仍应在 `deactivate` 或组件卸载时自己取消，避免重复挂载叠监听。
 
 ## 权限 `ui:toast` → `api.ui`
 
@@ -279,6 +366,35 @@ export type HostBridgeProps = {
       ) => () => void;
       offTopic?: (topic: string, handler: (envelope?: unknown) => void) => void;
     };
+    channel?: {
+      get: (name: string, opts?: { scope?: 'plugin' }) => unknown;
+      set: (
+        name: string,
+        data: unknown,
+        opts?: { to?: 'host' | string; scope?: 'plugin' },
+      ) => void;
+      on: (
+        name: string,
+        handler: (envelope: {
+          channel: string;
+          data: unknown;
+          from: 'host' | string;
+          pluginId: string;
+        }) => void,
+        fireImmediately?: boolean,
+        opts?: { scope?: 'plugin' },
+      ) => () => void;
+      off: (
+        name: string,
+        handler: (envelope: {
+          channel: string;
+          data: unknown;
+          from: 'host' | string;
+          pluginId: string;
+        }) => void,
+        opts?: { scope?: 'plugin' },
+      ) => void;
+    };
     http?: {
       get: <T = unknown>(url: string, config?: { silent?: boolean }) => Promise<T>;
       post: <T = unknown>(url: string, body?: unknown) => Promise<T>;
@@ -360,5 +476,6 @@ export type HostBridgeProps = {
 | `modules:chat` | `modules.openThread` |
 | `modules:point` | `modules.point`，且 `host.surface` 必须是已登记扩展点 |
 | `event:topic` | `event.onTopic` `event.offTopic`，且 `host.topics` 必须非空 |
+| `event:channel` | `channel.get` `channel.set` `channel.on` `channel.off` `channel.request` `channel.handle`。`host.channels` 可选，写了才按名单收紧 |
 
 只申请你真正要调用的权限。多写不会让界面多出按钮，少写则对应字段为 `undefined`。

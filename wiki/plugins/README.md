@@ -7,7 +7,7 @@
 | 文档 | 说明 |
 |------|------|
 | [页面挂载Hook.md](./页面挂载Hook.md) | **现行挂载主文档（2026-12-24）**：`useHostPointPage` 把上下文发布、panel 预加载、命令绑定、页面槽关闭与四套节点组装收口到一处；配套 `hostPointPage.ts`、`useHostPointPage.smoke.ts`、`catalog.ts` 的 `trigger: 'icons'`、`HostPoint` labeled 样式分流。各业务页迁移见 [../ebook/阅读页挂载迁移.md](../ebook/阅读页挂载迁移.md)、[../english/英语页挂载迁移.md](../english/英语页挂载迁移.md)、[../knowledge/知识库挂载迁移.md](../knowledge/知识库挂载迁移.md) |
-| [../mf-arch/](../mf-arch/README.md) | **按源码复刻与维护**：01–04 全景/维护/API/落地；05–10 按调用链拆开冷启动、上屏、Bridge、样式隔离、扩展点、Vue 与 iframe |
+| [../mf-arch/](../mf-arch/README.md) | **按源码复刻与维护**：01–04 全景/维护/API/落地；05–12 按调用链拆开冷启动、上屏、Bridge、样式隔离、扩展点、Vue 与 iframe、主题投递、通道投递 |
 | [声明式扩展点.md](./声明式扩展点.md) | **当前扩展点主文档**：四种角色编译成槽、`stacks` 叠放、槽位会话、`HostPoint`、`command.ts` 与页面绑定的命令，以及 `modules:point` |
 | [统一point模块桥.md](./统一point模块桥.md) | **Remote 当前桥接契约**：统一 `PointModule` 五方法、页面上下文与槽位载荷、单词及电子书信号和命令，以及 `previewPoint` / `ebookPoint`；破坏性替换旧 `vocabDetail`、`vocabDetailImport`、`ebook` 专属模块。对应 `dnhyxc-ai-plugins` 未提交工作区：`point.ts`、三个单词插件、三个电子书插件、`routes.tsx`、`iframeHostClient.ts` |
 | [../ui/下拉菜单键盘高亮.md](../ui/下拉菜单键盘高亮.md) | 插件仓 `DropdownMenuItem`：`data-[highlighted]` → `data-highlighted`，修好键盘高亮 |
@@ -52,8 +52,10 @@
 | 文档 | 说明 |
 |------|------|
 | [插件中心卡片重构.md](./插件中心卡片重构.md) | 插件中心分类、图标、信任级别与进入操作（底栏为历史快照） |
-| [插件中心应用位置.md](./插件中心应用位置.md) | **现行卡片底栏（2026-12-24）**：`pluginPlaces` 从挂载字段推导适用位置标签替换「有/无侧栏」；含完整对比与逐行注释，规划底稿见 [../ideas/plugins/插件中心应用位置.md](../ideas/plugins/插件中心应用位置.md) |
+| [插件中心应用位置.md](./插件中心应用位置.md) | **现行卡片底栏（2026-12-24）**：`pluginPlaces` 从挂载字段推导适用位置标签替换「有/无侧栏」；含完整对比与逐行注释，规划底稿见 [../ideas/plugins/插件中心应用位置.md](../ideas/plugins/插件中心应用位置.md)；`host.topics`/`host.channels` 分类修正见 [能力声明插件分类修正.md](./能力声明插件分类修正.md) |
+| [能力声明插件分类修正.md](./能力声明插件分类修正.md) | **现行分类与位置判据（2026-12-26）**：`catalogKind` 与 `pluginPlaces` 改按 `host.surface`/`host.slot` 判定挂载槽，仅声明能力而不挂载的插件不再被误归为「插件」Tab 或漏标独立路由 |
 | [宿主数据主题通知.md](./宿主数据主题通知.md) | **现行主文档（2026-12-25）**：共享 `HttpClient` 成功写入 → 注册表 `host.writes` / `host.topics` 并集 → 50ms 合并 → `EventBus.emitTopic` 门闩投递 → `event.onTopic` iframe RPC；含全部改动前/后完整符号与逐行注释，规划底稿见 [../ideas/plugins/插件写入识别.md](../ideas/plugins/插件写入识别.md) |
+| [主子全局通道.md](./主子全局通道.md) | **现行主文档（2026-12-26，完整实现归档）**：`ChannelBus` 快照与门闩 → 注册表 `event:channel` + `host.channels` → 主站 `channels/` 与插件 `api.channel` → iframe RPC 与补推；含全部改动前/后完整符号与逐行注释、架构与时序图。规划底稿见 [../ideas/plugins/主子全局通信.md](../ideas/plugins/主子全局通信.md) |
 | [划线变更插件通知.md](./划线变更插件通知.md) | **历史快照（2026-12-24）**：阅读页 4 条划线成功分支经 `eventBus.emit('ebookHighlights','changed')` 通知全书划线插件；已被 [宿主数据主题通知.md](./宿主数据主题通知.md) 取代 |
 | [插件书架切换.md](./插件书架切换.md) | 插件启用、停用与持久化 |
 | [插件启用偏好持久化.md](./插件启用偏好持久化.md) | 按账号同步启用偏好，避免 Web 与桌面端状态不一致 |

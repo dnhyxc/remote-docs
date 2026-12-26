@@ -12,6 +12,7 @@ const CHAPTER_FILES = [
 	'09-扩展点从目录到上屏.md',
 	'10-Vue挂载与iframe握手.md',
 	'11-宿主数据主题如何投递.md',
+	'12-主子全局通道如何投递.md',
 ] as const;
 
 /**

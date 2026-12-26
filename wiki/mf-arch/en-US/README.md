@@ -25,8 +25,9 @@ Build the full picture first, then open each implementation along the real call 
 | [09 Extension points from catalog to screen](./09-扩展点从目录到上屏.md) | catalog → session → `useHostPointPage` → `HostPoint` → plugin `modules.point` |
 | [10 Vue mount and iframe handshake](./10-Vue挂载与iframe握手.md) | How Vue `mount(el, bridge)` is wrapped as a React component; how an untrusted page does ready / init / rpc |
 | [11 How host data topics are delivered](./11-宿主数据主题如何投递.md) | How a successful write is recognized from the registry, coalesced, and delivered by page and plugin; why `point.subscribe` and hardcoded paths are not used |
+| [12 How host and sub-app channels are delivered](./12-主子全局通道如何投递.md) | How named channels deliver behind the registry gate, keep a snapshot, and replay into an iframe; and how they split work with topics |
 
-Suggestion: skim 01, then read 05→11; return to 02 for day-to-day maintenance; return to 03 for signatures / parameters.
+Suggestion: skim 01, then read 05→12; return to 02 for day-to-day maintenance; return to 03 for signatures / parameters.
 
 ## In one sentence
 

@@ -356,6 +356,18 @@ https 一律通过。非生产允许 `http://localhost` 与 `http://127.0.0.1`�
 
 `createHostBridge` 写入。`gate` 为 `null` 时清掉该插件门闩。`gate.permissions`、`gate.topics`、可选 `gate.surface` 的含义见 [11](./11-宿主数据主题如何投递.md)。
 
+#### `channelBus.set(name, data, from)`
+
+校验通道名和载荷后覆盖该通道快照，并通知主站监听者和已声明插件。`from` 为 `'host'` 或插件 id。插件写入须过门闩。
+
+#### `channelBus.get(name)`
+
+返回该通道快照克隆。从未写过或名字非法时返回 `undefined`。
+
+#### `channelBus.onHost(name, handler)` / `offHost` / `onPlugin` / `offPlugin` / `setGate` / `clearPlugin`
+
+主站监听不查名单。插件监听须过门闩。`clearPlugin` 清该插件监听和门闩，保留快照。细节见 [12](./12-主子全局通道如何投递.md)。
+
 #### `createPluginSyncBus(config)`
 
 | 参数 | 作用 |
@@ -906,6 +918,14 @@ https 一律通过。非生产允许 `http://localhost` 与 `http://127.0.0.1`�
 
 已上架且声明了 `event:topic` 的插件 `host.topics` 并集。
 
+#### `declaredHostChannels()`
+
+已上架且声明了 `event:channel` 的插件里，写出的 `host.channels` 并集。没写名单的插件不加名字。
+
+#### `hostChannel.get/set/on/off`
+
+主站业务页读写通道。`set` 的 `from` 固定为 `host`。从 `@/federation` 导入。
+
 #### `publishHostTopic(topic, data, page)`
 
 | 参数 | 作用 |
@@ -945,6 +965,10 @@ https 一律通过。非生产允许 `http://localhost` 与 `http://127.0.0.1`�
 ### `api.event.onTopic(topic, handler)` / `offTopic(topic, handler)`
 
 须同时声明 `event:topic` 和非空 `host.topics`，否则这两个方法不存在。`topic` 还必须在 `host.topics` 里。`onTopic` 返回取消函数。回调参数是信封，不是列表。字段和投递规则见 [11](./11-宿主数据主题如何投递.md)。
+
+### `api.channel.get/set/on/off`
+
+须声明 `event:channel`，否则整个对象不存在。`host.channels` 可选；写出非空名单后，名字还必须在名单里。回调参数是信封 `{ channel, data, from, pluginId }`。字段和投递规则见 [12](./12-主子全局通道如何投递.md)。
 
 ### `api.http.get/post/put/delete`
 

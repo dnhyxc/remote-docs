@@ -227,3 +227,5 @@ createApp(App, { bridge: reactive(previewBridge) }).mount('#app');
 3. 切换主站语言后，标题在中英文之间切换。
 4. Toast 走主站提示。
 5. 离开该路由再回来，页面能重新 mount，没有重复的 Vue 根实例。
+
+要和主站按通道名交换当场载荷时，清单加上 `event:channel`，在页面里用 `bridge.api.channel`。可信 Vue 的 `get` / `set` 同步返回。挂载时先 `on`，再立刻 `get`；离开页时取消订阅。接法见 [主子全局通道](./15-主子全局通道.md)。

@@ -227,3 +227,5 @@ After listing, open `/atelier-vue-lab`. If the console shows `framework "vue" �
 3. After switching the main-site language, the title switches between Chinese and English.
 4. Toast goes through the main-site prompt.
 5. After leaving this route and coming back, the page can mount again, with no duplicate Vue root instance.
+
+To exchange a live payload with the main site by channel name, add `event:channel` to the manifest and use `bridge.api.channel` on the page. A trusted Vue Remote returns `get` / `set` synchronously. On mount, call `on` first and then `get` immediately; unsubscribe when leaving the page. The steps are in [Host and sub-app channels](./15-主子全局通道.md).

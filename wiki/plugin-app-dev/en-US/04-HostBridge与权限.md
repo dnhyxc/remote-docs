@@ -47,7 +47,94 @@ An event bus isolated by plugin `id`. Events emitted by plugin A cannot be heard
 
 `on` / `off` / `emit` are always present and only send inside this plugin. `onTopic` / `offTopic` are `undefined` without the configuration. Topic names, envelope fields, manifest `host.writes`, and why `point.subscribe` must not refresh a list, are in [Host data topics](./14-宿主数据主题.md).
 
-When a plugin is unmounted, the host clears all listeners under that `id`, including topic listeners. You should still unsubscribe yourself in `deactivate` or on component unmount, to avoid stacked listeners after remounts.
+### `api.channel`
+
+Requires `event:channel`; otherwise the whole object is `undefined`. `host.channels` is optional; a non-empty list then blocks names outside it. Shared channels omit `scope`. Private write-back still uses the short name and passes `{ scope: 'plugin' }`; the host rewrites it to `{pluginId}.{name}`. Usage, error codes, and lab examples for each method are in [Host and sub-app channels](./15-主子全局通道.md).
+
+`opts` fields:
+
+| Field | Used by | Role |
+| --- | --- | --- |
+| `scope: 'plugin'` | Every method | Rewrite the short name to `{pluginId}.{name}`. Omit it to use the public name |
+| `to` | `set` / `request` | Directed target. `'host'` means the main site; a string is a plugin id |
+| `timeoutMs` | `request` | Milliseconds to wait for an answer. Defaults to 5000 |
+
+#### `get(name, opts?)`
+
+| Parameter | Required | Role |
+| --- | --- | --- |
+| `name` | Yes | Short name |
+| `opts.scope` | No | `'plugin'` reads the private snapshot |
+
+Returns a copy of the current snapshot. Never written, not written again after a refresh, or a list is present and the name is outside it, returns `undefined`. A trusted Remote reads the bus synchronously. An iframe reads the local cache; call `on` first.
+
+#### `set(name, data, opts?)`
+
+| Parameter | Required | Role |
+| --- | --- | --- |
+| `name` | Yes | Short name |
+| `data` | Yes | Payload. Must be `structuredClone`-able; JSON length at most 64KB |
+| `opts.scope` | No | `'plugin'` writes `{pluginId}.{name}` |
+| `opts.to` | No | Deliver only to the target and the host; do not change the shared snapshot |
+
+Without `to`, this overwrites that channel’s snapshot and notifies listeners. If a list is present and the name is outside it, throws `CHANNEL_DENIED`. A plugin overwriting a host channel also throws `CHANNEL_DENIED`. A trusted Remote returns synchronously. An iframe returns a Promise.
+
+#### `on(name, handler, fireImmediately?, opts?)`
+
+| Parameter | Required | Role |
+| --- | --- | --- |
+| `name` | Yes | Short name |
+| `handler` | Yes | `(envelope) => void` |
+| `fireImmediately` | No | Trusted Remote default is `true`: if a snapshot exists, replay it once at subscribe time. The iframe client has no such argument; the third argument is `opts` |
+| `opts.scope` | No | `'plugin'` subscribes to the private channel |
+
+Returns an unsubscribe function. If a list is present and the name is outside it, returns an empty unsubscribe.
+
+#### `off(name, handler, opts?)`
+
+| Parameter | Required | Role |
+| --- | --- | --- |
+| `name` | Yes | The same short name used when subscribing |
+| `handler` | Yes | The same function reference used originally |
+| `opts.scope` | No | If subscribe used `{ scope: 'plugin' }`, unsubscribe must pass it too |
+
+Calling the unsubscribe returned by `on` is simpler.
+
+#### `request(name, data, opts?)`
+
+| Parameter | Required | Role |
+| --- | --- | --- |
+| `name` | Yes | Question channel name. The other side must `handle` the same name |
+| `data` | Yes | Request payload |
+| `opts.to` | No | Target. A plugin that omits it defaults to `'host'` |
+| `opts.timeoutMs` | No | Timeout in milliseconds. Defaults to 5000 |
+| `opts.scope` | No | `'plugin'` uses the private full name |
+
+Returns a `Promise` that resolves to the other side’s `handle` return value. Does not change the channel snapshot.
+
+#### `handle(name, handler, opts?)`
+
+| Parameter | Required | Role |
+| --- | --- | --- |
+| `name` | Yes | Must match the channel name used by the other side’s `request` |
+| `handler` | Yes | `(envelope) => unknown \| Promise<unknown>`. The return value is given to the requester |
+| `opts.scope` | No | `'plugin'` registers on the private full name |
+
+Returns an unsubscribe function. A later registration from the same writer on the same channel overwrites the earlier one.
+
+Envelope fields:
+
+| Field | Meaning |
+| --- | --- |
+| `channel` | A plugin sees the short name it passed in |
+| `data` | This payload. Already cloned |
+| `from` | `'host'` or the writing plugin id |
+| `pluginId` | Receiver plugin id. Host listeners receive an empty string |
+| `to` | Present only on directed delivery |
+
+A trusted Remote returns `get` / `set` synchronously. An iframe `set` / `request` returns a Promise, `get` reads the local cache, and `on` has no `fireImmediately`. Channel names, snapshots, and rewriting after a refresh are in chapter 15.
+
+When a plugin is unmounted, the host clears all listeners under that `id`, including topic listeners and channel listeners. Snapshots that plugin wrote are also cleared. You should still unsubscribe yourself in `deactivate` or on component unmount, to avoid stacked listeners after remounts.
 
 ## Permission `ui:toast` → `api.ui`
 
@@ -279,6 +366,28 @@ export type HostBridgeProps = {
       ) => () => void;
       offTopic?: (topic: string, handler: (envelope?: unknown) => void) => void;
     };
+    channel?: {
+      get: (name: string) => unknown;
+      set: (name: string, data: unknown) => void;
+      on: (
+        name: string,
+        handler: (envelope: {
+          channel: string;
+          data: unknown;
+          from: 'host' | string;
+          pluginId: string;
+        }) => void,
+      ) => () => void;
+      off: (
+        name: string,
+        handler: (envelope: {
+          channel: string;
+          data: unknown;
+          from: 'host' | string;
+          pluginId: string;
+        }) => void,
+      ) => void;
+    };
     http?: {
       get: <T = unknown>(url: string, config?: { silent?: boolean }) => Promise<T>;
       post: <T = unknown>(url: string, body?: unknown) => Promise<T>;
@@ -360,5 +469,6 @@ export type HostBridgeProps = {
 | `modules:chat` | `modules.openThread` |
 | `modules:point` | `modules.point`, and `host.surface` must be a registered extension point |
 | `event:topic` | `event.onTopic` `event.offTopic`, and `host.topics` must be non-empty |
+| `event:channel` | `channel.get` `channel.set` `channel.on` `channel.off` `channel.request` `channel.handle`. `host.channels` is optional and tightens names only when written |
 
 Request only the permissions you actually call. Extra entries do not add buttons to the UI; missing entries make the corresponding fields `undefined`.
