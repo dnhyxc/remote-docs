@@ -371,7 +371,7 @@ The bus hangs on `globalThis`; the kit’s `.` and `./react` two bundle entries 
 
 `on` / `off` / `emit` are always attached; the key is `pluginId:event`. Host data topics use another table: `onTopic` / `emitTopic`. The bridge attaches those two methods only when the manifest declares both `event:topic` and a non-empty `host.topics`. Why list refresh does not use `point.subscribe`, and does not `emit` inside save functions, is in [11](./11-宿主数据主题如何投递.md).
 
-Named channels use `api.channel`. The bridge attaches `get` / `set` / `on` / `off` when the manifest declares `event:channel`. `host.channels` is optional and tightens names only when a non-empty list is written. Delivery, snapshots, and iframe replay are in [12](./12-主子全局通道如何投递.md).
+Named channels use `api.channel`. When `event:channel` is declared the bridge attaches `get` / `set` / `on` / `off` / `request` / `handle`, each starting with `capabilityGate.allowsChannel`. `host.channels` is the only allow-list; an empty set denies all channels, and restricted names are rejected in both short and private full-name forms. First-version comparison in [12](./12-主子全局通道如何投递.md); current principles and logic breakdown in [13](./13-全局通信实现原理与统一门面.md) and [14](./14-全局通信逐逻辑拆解.md).
 
 ---
 
@@ -420,17 +420,18 @@ The spec only trusts the registry. When the plugin calls `api.window.open` at ru
 ```text
 ensurePlugin
   → runLoad
-      → createHostBridge (loading placeholder)
-      → verifyPlugin
-      → registerRemote + loadRemote
-      → createHostBridge (for activate)
+      → createHostBridge (loading placeholder, writes first snapshot)
+      → verifyPlugin (before loadRemote; failure → fedBus.clearPlugin recycles gate)
+      → createHostBridge (formal bridge, overwrites snapshot)
+          → capabilityGate.set(id, freezeCapabilities(d))
           → allow = Set(permissions)
           → hang theme/locale/event
           → if event:topic and host.topics is non-empty, also hang onTopic / offTopic
-          → if event:channel, also hang api.channel
+          → if event:channel, also hang api.channel (six methods gated by allowsChannel)
           → hang ui / navigate / http / speech / window by permission
-          → buildModules(allow, descriptor)
+          → buildModules(allow, descriptor, navigate)
           → deepFreeze({ api, plugin })
+      → registerRemote + loadRemoteApp (after bridge)
       → mod.activate(bridge.api)
 PluginHostView render
   → withLiveLocale / withLiveTheme shallow copy
@@ -448,4 +449,4 @@ PluginHostView render
 5. How many times is `createHostBridge` called in one successful load? In which states does each call happen?
 6. When an iframe calls `http.get`, does the permission check happen at the RPC layer, or by whether `api.http` exists?
 7. If the manifest has no `event:topic`, what is `api.event.onTopic`? Topic delivery is in [11](./11-宿主数据主题如何投递.md).
-8. If the manifest has no `event:channel`, what is `api.channel`? Channel delivery is in [12](./12-主子全局通道如何投递.md).
+8. If the manifest has no `event:channel`, what is `api.channel`? And if `event:channel` is declared but `host.channels` is empty? Current answers are in [15](./15-全局通信治理与接入落地.md); first-version comparison in [12](./12-主子全局通道如何投递.md).

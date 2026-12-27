@@ -4,6 +4,7 @@
 
 - [构建优化.md](../app/构建优化.md) — Monaco 组件级懒加载（薄壳 + `React.lazy`）
 - [monaco-Markdown输入法鬼影.md](../monaco/Markdown输入法鬼影.md) — Monaco 输入法重影修复
+- [编辑器离线加载.md](../monaco/编辑器离线加载.md) — **当前加载链路主文档**：同源 Worker + ESM 实例注入 + 错误边界；其中 §4.5 的 `Suspense` fallback 代码是当前源码状态（本文 §2 描述的 `bg-theme/5` 为当时版本，后续主题重构已调整，排障以该篇与源码为准）。
 
 ## 1. 背景与目标
 

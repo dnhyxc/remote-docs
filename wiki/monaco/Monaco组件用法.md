@@ -2,6 +2,8 @@
 
 本文面向“第一次接触该组件”的开发者，目标是：**你不需要理解 Monaco 的全部细节，也能把编辑器稳定接入业务页面**；并且知道每个常用 prop 的作用、什么时候该用受控、什么时候该传 ref、如何接入底部操作栏/预览/助手/Diff 等能力。
 
+> **延伸阅读**：组件入口 `index.tsx` 的加载链路（同源 Worker、ESM 实例注入、错误边界与重试）在 [编辑器离线加载.md](./编辑器离线加载.md) 中有完整的改动前/后代码与逐行注释；本篇只讲 props 与接入模板，加载失败排查以该篇为准。
+
 > 组件入口：`apps/frontend/src/components/design/Monaco/index.tsx`  
 > 组件名：默认导出 `MarkdownEditor`（历史原因，名字偏 Markdown；其实也能用于非 Markdown 的普通 Monaco 编辑器）
 

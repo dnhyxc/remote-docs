@@ -49,7 +49,7 @@ An event bus isolated by plugin `id`. Events emitted by plugin A cannot be heard
 
 ### `api.channel`
 
-Requires `event:channel`; otherwise the whole object is `undefined`. `host.channels` is optional; a non-empty list then blocks names outside it. Shared channels omit `scope`. Private write-back still uses the short name and passes `{ scope: 'plugin' }`; the host rewrites it to `{pluginId}.{name}`. Usage, error codes, and lab examples for each method are in [Host and sub-app channels](./15-主子全局通道.md).
+Requires `event:channel`; otherwise the whole object is `undefined`. **A non-empty `host.channels` list is also required**: `freezeCapabilities()` freezes it into `CapabilitySnapshot`, and `allowsChannel()` uses `gate.channels.has(shortChannelName(...))` — an empty set denies all channels. The restricted name `getUserInfo` is denied after normalization even if listed. Shared channels omit `scope`. Private write-back still uses the short name and passes `{ scope: 'plugin' }`; the host rewrites it to `{pluginId}.{name}`. Usage, error codes, and lab examples for each method are in [Host and sub-app channels](./15-主子全局通道.md).
 
 `opts` fields:
 
@@ -469,6 +469,6 @@ export type HostBridgeProps = {
 | `modules:chat` | `modules.openThread` |
 | `modules:point` | `modules.point`, and `host.surface` must be a registered extension point |
 | `event:topic` | `event.onTopic` `event.offTopic`, and `host.topics` must be non-empty |
-| `event:channel` | `channel.get` `channel.set` `channel.on` `channel.off` `channel.request` `channel.handle`. `host.channels` is optional and tightens names only when written |
+| `event:channel` | `channel.get` `channel.set` `channel.on` `channel.off` `channel.request` `channel.handle`. **Must be accompanied by a non-empty `host.channels`**; the frozen gate denies by default |
 
 Request only the permissions you actually call. Extra entries do not add buttons to the UI; missing entries make the corresponding fields `undefined`.

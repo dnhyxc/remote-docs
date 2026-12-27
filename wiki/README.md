@@ -18,7 +18,7 @@
 | [`ops/`](./ops/)             | 部署、Nginx、本地上传目录               | [ops/README.md](./ops/README.md)                                                                                                         |
 | [`app/`](./app/)             | 前端壳层（构建、网络、文件选择）        | [app/README.md](./app/README.md)、[app/文档站新址.md](./app/文档站新址.md)、[app/插件卡片图标放大.md](./app/插件卡片图标放大.md) |
 | [`admin/`](./admin/)         | 运营后台（`dnhyxc-ai-admin`：分享管理、笔记预览、PM2 服务日志、后台布局） | [admin/README.md](./admin/README.md)                                                                                  |
-| [`plugins/`](./plugins/)    | 插件/微前端系统（MF、声明式扩展点、插件开发） | [plugins/README.md](./plugins/README.md)、[plugins/页面挂载Hook.md](./plugins/页面挂载Hook.md)、[plugins/阅读页分栏槽.md](./plugins/阅读页分栏槽.md)、[plugins/分栏笔记让位.md](./plugins/分栏笔记让位.md)、[plugins/清单缓存去重.md](./plugins/清单缓存去重.md) |
+| [`plugins/`](./plugins/)    | 插件/微前端系统（MF、声明式扩展点、插件开发、全局通信门面） | [plugins/README.md](./plugins/README.md)（含 [本轮变更索引](./plugins/README.md#本轮变更索引2026-12-26-全局通信统一门面)）、[plugins/统一通信门面.md](./plugins/统一通信门面.md)、[plugins/通道总线治理.md](./plugins/通道总线治理.md)、[plugins/插件清单验签.md](./plugins/插件清单验签.md)、[plugins/注入签名.md](./plugins/注入签名.md)、[plugins/实验室通道桥接.md](./plugins/实验室通道桥接.md)、[plugins/桥接安全加固.md](./plugins/桥接安全加固.md)、[plugins/扩展点状态治理.md](./plugins/扩展点状态治理.md) |
 | [`mf-arch/`](./mf-arch/)    | 微前端架构实现与维护（原理、维护、API、落地与调用链，含主题与通道投递） | [mf-arch/README.md](./mf-arch/README.md) |
 | [`tauri/`](./tauri/)         | Tauri 桌面特性（窗口、菜单、全屏）      | [tauri/Tauri窗口缩放揭示.md](./tauri/Tauri窗口缩放揭示.md)                                                                 |
 | [`auth/`](./auth/)           | 认证登录（路由守卫、单端互踢、SecretInput）      | [auth/README.md](./auth/README.md)、[auth/JWT策略单例.md](./auth/JWT策略单例.md)、[auth/路由认证.md](./auth/路由认证.md)、[auth/登录单端互踢.md](./auth/登录单端互踢.md)  |
@@ -26,7 +26,7 @@
 | [`video/`](./video/)         | 视频播放器（组件化、影院态、画中画）    | [video/视频播放器插件.md](./video/视频播放器插件.md)                                                                           |
 | [`i18n/`](./i18n/)           | 国际化（中英文界面）                    | [i18n/中英双语实现指南.md](./i18n/中英双语实现指南.md)                                                       |
 | [`ui/`](./ui/)               | 通用 UI/UX（组件、交互、编辑器）        | [ui/README.md](./ui/README.md)                                                                                           |
-| [`monaco/`](./monaco/)       | Monaco / Markdown 编辑器                | [monaco/README.md](./monaco/README.md)                                                                                                    |
+| [`monaco/`](./monaco/)       | Monaco / Markdown 编辑器                | [monaco/README.md](./monaco/README.md)、[monaco/编辑器离线加载.md](./monaco/编辑器离线加载.md)、[monaco/代码高亮内联.md](./monaco/代码高亮内联.md) |
 | [`mermaid/`](./mermaid/)     | Mermaid 围栏与预览                      | [mermaid/Markdown缩放与预览.md](./mermaid/Markdown缩放与预览.md)                                                           |
 | [`tools/`](./tools/)         | `@dnhyxc-ai/markdown-kit` / `richtext-kit` | [tools/索引.md](./tools/索引.md)                                                                                                    |
 | [`react/`](./react/)         | React Hooks 专题                        | 按文件名检索                                                                                                                             |
@@ -80,6 +80,14 @@
 | EPUB 想法按钮改为链接样式 / 普通操作与删除颜色如何拆分             | [ebook/EPUB想法操作按钮.md](./ebook/EPUB想法操作按钮.md)                                                                       |
 | 生产 `/images/` 400                                               | [chat/对话上传生产访问.md](./chat/对话上传生产访问.md) + [ops/Nginx配置.md](./ops/Nginx配置.md)                                                    |
 | 本地上传落盘 / UPLOAD_ROOT                                        | [ops/上传存储路径.md](./ops/上传存储路径.md)                                                                                             |
+| 插件加载全报 `HTTP_ORIGIN_DENIED` / `api.http` 全被拒 / `//evil.com` 绕过 | [plugins/桥接安全加固.md](./plugins/桥接安全加固.md)（`scopedHttp` 白名单保留 `'/'` 相对路径特例 + `isRouteInSubtree` 段边界） |
+| 插件清单缺 `integrity` / `signature` 拒载 / 旧缓存绕过验签 / 入口包被替换 | [plugins/插件清单验签.md](./plugins/插件清单验签.md)（`sha384-` 摘要 + ECDSA P-256 验签 + 先验后建桥 + 缓存防线） |
+| 改完 `entry` 忘记重签 / 想一键注入 `integrity` 和 `signature` / 注入后每次全量重写 | [plugins/注入签名.md](./plugins/注入签名.md)（编辑器文本优先、最小 diff、ECDSA nonce 稳定性与 untrusted 例外） |
+| 线上私钥放哪 / `PLUGIN_REGISTRY_PRIVATE_KEY_PATH` 怎么配 / `.signing` 会被静态服务读到 | [plugins/桥接安全加固.md](./plugins/桥接安全加固.md)（密钥移出静态根 + `dotfiles: 'deny'` + 中间件拒绝点开头文件名） |
+| 三个实验室子应用通信失效 / 点「回写主站」没反应 / 想新增实验室通道 | [plugins/实验室通道桥接.md](./plugins/实验室通道桥接.md)（`LAB_CHANNEL_BRIDGES` 三类规则 + `watch.echo` 回显 + router 安装入口） |
+| 插件越权读写通道 / `host.channels` 空集被全放开 / 权限事实来源分散 / 受限名被私有全名绕过 | [plugins/统一通信门面.md](./plugins/统一通信门面.md)（`FedBus` + 冻结 `CapabilitySnapshot` + `expandRestricted` 归一化） |
+| 跨窗通道不同步 / 清空快照不传播 / RPC 重复执行 / `to` 定向被误过滤 | [plugins/通道总线治理.md](./plugins/通道总线治理.md)（Tombstone + 逻辑时钟 + `targetWindowId` + `rpcInFlight` 去重） |
+| 扩展点信号归属错乱 / 换入口后状态分裂 / 插件卸载或登出后状态残留 | [plugins/扩展点状态治理.md](./plugins/扩展点状态治理.md)（`globalThis` 单例 + 归属注入 + `disposePlugin` / `disposeAllPlugins`） |
 | 插件 registry 跨域 / Vite proxy 不生效 / `/remotes` 404             | [ops/远程注册静态.md](./ops/远程注册静态.md)                                                                                       |
 | Remote `mf-manifest.json` CORS（9002 / `tauri://localhost`）        | [ops/远程注册静态.md](./ops/远程注册静态.md) §7 + [ideas/第三方联邦插件接入.md](./ideas/plugins/第三方联邦插件接入.md) |
 | 第三方任意域名插件怎么接 / 加插件不发桌面版                         | [ideas/第三方联邦插件接入.md](./ideas/plugins/第三方联邦插件接入.md)（§14 接入者 / §15 基座）                                          |
@@ -393,6 +401,8 @@
 | 插件中心卡片怎么知道插件用在哪一页 / 想加新页面的位置文案 | [plugins/插件中心应用位置.md](./plugins/插件中心应用位置.md)（`pluginPlaces` 从 `host.surface/slot`、`layout`、`areaMenu`、`menu/injectRoute` 推导标签 + 27 条中英 `plugins.place.*`，规划底稿见 [ideas/plugins/插件中心应用位置.md](./ideas/plugins/插件中心应用位置.md)） |
 | 阅读页新增/删除划线后插件列表不刷新 / 宿主怎么给插件发业务数据 / 新插件怎么不改动主项目就收到写入通知 | [plugins/宿主数据主题通知.md](./plugins/宿主数据主题通知.md)（共享 `HttpClient` `notifyMutation` + 注册表 `host.writes`/`host.topics` 并集 + 50ms 合并 + `EventBus.emitTopic` 门闩 + `event.onTopic` iframe RPC；实现已由 `federation/host/` 迁至 `federation/topics/`；含全部改动前/后代码与逐行注释，历史单点通知见 [plugins/划线变更插件通知.md](./plugins/划线变更插件通知.md)） |
 | 主站与插件怎么按通道名双向交换当场载荷 / 通道门闩与快照怎么看 / 为什么只有 `host.topics` 的独立路由插件被误分到插件 Tab | [plugins/主子全局通道.md](./plugins/主子全局通道.md)（`ChannelBus` 快照与门闩、`event:channel` / `host.channels`、`hostChannel` / `listenDeclaredChannels`、`api.channel` 与 iframe RPC；含全部改动前/后代码与逐行注释） · [plugins/能力声明插件分类修正.md](./plugins/能力声明插件分类修正.md)（`catalogKind` / `pluginPlaces` 按挂载槽判定） |
+| 编辑器打开一直转圈 / 离线或桌面端加载不出来 / 想看加载失败原因 | [monaco/编辑器离线加载.md](./monaco/编辑器离线加载.md)（`setup.ts` 同源 Worker + `loader.config({ monaco })`、`MonacoErrorBoundary` 与「重新加载」、Tauri 白名单收窄） |
+| 断网后代码块全白没高亮 / 主题切换后高亮样式不更新 / 还看到 jsdelivr 请求 | [monaco/代码高亮内联.md](./monaco/代码高亮内联.md)（`getChatMarkdownHighlightCss` 的 `?raw` 内联 + 五个 `MarkdownParser` 调用点接入 `highlightThemeCss`） |
 
 ---
 

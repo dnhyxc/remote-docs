@@ -96,7 +96,7 @@ export function createHostBridge(
 			emit: (event: string, data?: unknown) => eventBus.emit(d.id, event, data),
 			// 仅当 permissions 含 event:topic 且 host.topics 非空时才展开 onTopic / offTopic
 		},
-		// 仅当 permissions 含 event:channel 时才挂 api.channel。host.channels 可选
+		// 仅当 permissions 含 event:channel 时才挂 api.channel；host.channels 白名单由冻结快照裁决
 	};
 
 	// —— ui:toast：打开 UI 能力门 ——
@@ -161,7 +161,7 @@ export function createHostBridge(
 
 	// —— modules：优先 buildModules，否则按 modules:xxx 键匹配 ——
 	if (capabilities.buildModules) {
-		const built = capabilities.buildModules(allow, d);
+		const built = capabilities.buildModules(allow, d, navigate);
 		if (built && Object.keys(built).length > 0) {
 			api.modules = Object.freeze(built);
 		}
@@ -268,13 +268,14 @@ Vue 桥另有一套：`bridgeRef.current` 是可变 bag，`useEffect` 里把最�
 来源：`runtime/index.ts`
 
 ```ts
-buildModules: (allow, plugin) => {
+buildModules: (allow, plugin, navigate) => {
 	const modules: Record<string, unknown> = {};
 	// 聊天：只开放打开会话，不整包暴露聊天模块
 	if (allow.has('modules:chat')) {
 		modules.openThread = (id: unknown) => {
 			if (typeof id !== 'string') throw new Error('INVALID_THREAD_ID');
-			window.location.assign(`/chat/c/${id}`);
+			// 走宿主路由守卫（mf.setNavigate 注入），不再整页 location.assign
+			navigate(`/chat/c/${id}`);
 		};
 	}
 	// 扩展点：插件声明了 host.surface，且 surface 在 Host 目录里
@@ -372,7 +373,7 @@ api.event.on('locale', (next) => { /* 换文案 */ });
 
 `on` / `off` / `emit` 始终挂上，键是 `pluginId:event`。宿主数据主题走另一张表：`onTopic` / `emitTopic`。只有清单同时声明 `event:topic` 和非空 `host.topics` 时，桥才挂这两个方法。为什么列表刷新不走 `point.subscribe`、也不在保存函数里 `emit`，见 [11](./11-宿主数据主题如何投递.md)。
 
-命名通道走 `api.channel`。清单声明 `event:channel` 时，桥就挂 `get` / `set` / `on` / `off`。`host.channels` 可选，写出非空名单后才按名单收紧。投递、快照和 iframe 补推见 [12](./12-主子全局通道如何投递.md)。
+命名通道走 `api.channel`。清单声明 `event:channel` 时，桥挂 `get` / `set` / `on` / `off` / `request` / `handle`；每个方法先过 `capabilityGate.allowsChannel`。`host.channels` 是唯一白名单，空集即拒绝所有通道；受限名会展开成「短名 + `pluginId.短名`」一起拒绝。首版对照见 [12](./12-主子全局通道如何投递.md)，现行原理与逐逻辑拆解见 [13](./13-全局通信实现原理与统一门面.md)、[14](./14-全局通信逐逻辑拆解.md)。
 
 ---
 
@@ -422,16 +423,18 @@ api.event.on('locale', (next) => { /* 换文案 */ });
 ensurePlugin
   → runLoad
       → createHostBridge（loading 占位）
-      → verifyPlugin
-      → registerRemote + loadRemote
-      → createHostBridge（activate 用）
+      → createHostBridge（loading placeholder，先写一份快照）
+      → verifyPlugin（在 loadRemoteApp 之前；失败即 fedBus.clearPlugin 回收门闩）
+      → createHostBridge（正式桥，覆盖快照）
+          → capabilityGate.set(id, freezeCapabilities(d))
           → allow = Set(permissions)
           → 挂 theme/locale/event
           → 有 event:topic 且 host.topics 非空时再挂 onTopic / offTopic
-          → 有 event:channel 时再挂 api.channel
+          → 有 event:channel 时再挂 api.channel（六个方法均先过 allowsChannel）
           → 按权限挂 ui / navigate / http / speech / window
-          → buildModules(allow, descriptor)
+          → buildModules(allow, descriptor, navigate)
           → deepFreeze({ api, plugin })
+      → registerRemote + loadRemoteApp（建桥之后）
       → mod.activate(bridge.api)
 PluginHostView 渲染
   → withLiveLocale / withLiveTheme 浅拷贝
@@ -449,4 +452,4 @@ PluginHostView 渲染
 5. `createHostBridge` 在一次成功加载里会被调用几次？各发生在什么状态？
 6. iframe 调 `http.get` 时，权限检查发生在 RPC 层还是 `api.http` 是否存在？
 7. 清单没有 `event:topic` 时，`api.event.onTopic` 是什么？主题投递见 [11](./11-宿主数据主题如何投递.md)。
-8. 清单没有 `event:channel` 时，`api.channel` 是什么？通道投递见 [12](./12-主子全局通道如何投递.md)。
+8. 清单没有 `event:channel` 时，`api.channel` 是什么？声明了 `event:channel` 但 `host.channels` 为空时又如何？现行答案见 [15](./15-全局通信治理与接入落地.md)，首版对照见 [12](./12-主子全局通道如何投递.md)。

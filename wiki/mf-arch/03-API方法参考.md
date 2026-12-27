@@ -1,6 +1,8 @@
 # API 方法参考
 
-本文列出当前源码里的公开方法、参数和返回值。按包与模块分组。未导出的内部函数只在理解链路必要时点到。
+本文列出源码里的公开方法、参数和返回值。按包与模块分组。未导出的内部函数只在理解链路必要时点到。
+
+> **现行实现提示（2026-12-26）**：全局通信已收敛到 `FedBus` 统一门面与冻结能力门闩，`host.channels` 空集默认拒绝，清单强制 `integrity` + ECDSA 验签。新增的 `fedBus` / `capabilityGate` / `CapabilitySnapshot` / `FedEnvelope` 与逐逻辑解释见 [13](./13-全局通信实现原理与统一门面.md)、[14](./14-全局通信逐逻辑拆解.md)、[15](./15-全局通信治理与接入落地.md)；本文与首版通道 / 主题小节保留历史签名对照。
 
 ---
 
@@ -352,21 +354,21 @@ https 一律通过。非生产允许 `http://localhost` 与 `http://127.0.0.1`�
 
 `pending.surface` 必填。`pending.data` 是可选定位提示。通过门闩的插件收到信封 `{ topic, surface, pluginId, data }`。`pluginId` 是接收方。
 
-#### `eventBus.setTopicGate(pluginId, gate)`
+#### ~~`eventBus.setTopicGate(pluginId, gate)`~~（已移除）
 
-`createHostBridge` 写入。`gate` 为 `null` 时清掉该插件门闩。`gate.permissions`、`gate.topics`、可选 `gate.surface` 的含义见 [11](./11-宿主数据主题如何投递.md)。
+首版由 `createHostBridge` 写入，`gate` 为 `null` 时清门闩。现行改为建桥时 `capabilityGate.set(id, freezeCapabilities(d))`，投递时 `capabilityGate.allowsTopic(pluginId, topic, surface)` 按冻结快照裁决；`emitTopic` 统一走 `fedBus.emitTopic`。见 [11](./11-宿主数据主题如何投递.md) 与 [14](./14-全局通信逐逻辑拆解.md)。
 
-#### `channelBus.set(name, data, from)`
+#### `channelBus.set(name, data, from, opts?)`
 
-校验通道名和载荷后覆盖该通道快照，并通知主站监听者和已声明插件。`from` 为 `'host'` 或插件 id。插件写入须过门闩。
+校验通道名、门闩与载荷后覆盖该通道快照，并通知主站监听者和已声明插件。`from` 为 `'host'` 或插件 id，插件写入须过 `capabilityGate.allowsChannel`；`opts` 可带 `to` / `fromSync` / `at` / `windowId` / `logicalClock` / `tombstone` / `pluginOwnership`。主站写入统一经 `fedBus.setState`。逐逻辑见 [14](./14-全局通信逐逻辑拆解.md) 的 L13。
 
 #### `channelBus.get(name)`
 
 返回该通道快照克隆。从未写过或名字非法时返回 `undefined`。
 
-#### `channelBus.onHost(name, handler)` / `offHost` / `onPlugin` / `offPlugin` / `setGate` / `clearPlugin`
+#### `channelBus.onHost(name, handler)` / `offHost` / `onPlugin` / `offPlugin` / ~~`setGate`（已移除）~~ / `clearPlugin`
 
-主站监听不查名单。插件监听须过门闩。`clearPlugin` 清该插件监听和门闩，保留快照。细节见 [12](./12-主子全局通道如何投递.md)。
+主站监听不查名单；插件监听须过 `capabilityGate.allowsChannel`（冻结快照，空名单默认拒绝）。`clearPlugin` 清该插件监听、归属快照、RPC 处理器与冻结快照，保留审计轨迹并广播 `clear-plugin`。首版细节见 [12](./12-主子全局通道如何投递.md)，现行见 [14](./14-全局通信逐逻辑拆解.md)。
 
 #### `createPluginSyncBus(config)`
 
@@ -920,7 +922,7 @@ https 一律通过。非生产允许 `http://localhost` 与 `http://127.0.0.1`�
 
 #### `declaredHostChannels()`
 
-已上架且声明了 `event:channel` 的插件里，写出的 `host.channels` 并集。没写名单的插件不加名字。
+已上架且声明了 `event:channel` 的插件里，写出的 `host.channels` 并集。没写名单的插件不加名字；现行 `CapabilitySnapshot.channels` 空集即拒绝该插件的所有通道。
 
 #### `hostChannel.get/set/on/off`
 
@@ -968,7 +970,7 @@ https 一律通过。非生产允许 `http://localhost` 与 `http://127.0.0.1`�
 
 ### `api.channel.get/set/on/off`
 
-须声明 `event:channel`，否则整个对象不存在。`host.channels` 可选；写出非空名单后，名字还必须在名单里。回调参数是信封 `{ channel, data, from, pluginId }`。字段和投递规则见 [12](./12-主子全局通道如何投递.md)。
+须声明 `event:channel`，否则整个对象不存在。`host.channels` 是唯一白名单，空集即拒绝所有通道，权限由冻结的 `CapabilitySnapshot` 裁决；受限名与 `pluginId.短名` 一并拒绝。回调参数是信封 `{ channel, data, from, pluginId?, to? }`。现行字段与投递规则见 [14](./14-全局通信逐逻辑拆解.md)、[15](./15-全局通信治理与接入落地.md)，首版对照见 [12](./12-主子全局通道如何投递.md)。
 
 ### `api.http.get/post/put/delete`
 

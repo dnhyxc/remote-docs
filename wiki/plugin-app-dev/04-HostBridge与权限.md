@@ -49,7 +49,7 @@ Vue 插件拿到的是同一份 `bridge`，只是由你在 `mount(el, bridge)` �
 
 ### `api.channel`
 
-须声明 `event:channel`，否则整个对象是 `undefined`。`host.channels` 可选；写出非空名单后，名单外的名字不能读写。共享通道不传 `scope`。私有回写仍写短名，并传 `{ scope: 'plugin' }`，宿主改写成 `{pluginId}.{name}`。每个方法的用法、错误码和实验室例子见 [主子全局通道](./15-主子全局通道.md)。
+须声明 `event:channel`，否则整个对象是 `undefined`。**还须写非空 `host.channels` 名单**：建桥时 `freezeCapabilities()` 把它冻结成 `CapabilitySnapshot`，`allowsChannel()` 用 `gate.channels.has(shortChannelName(...))` 判定，空集即默认拒绝所有通道。受限名 `getUserInfo` 由宿主归一化拒绝，写进名单也不能解禁。共享通道不传 `scope`。私有回写仍写短名，并传 `{ scope: 'plugin' }`，宿主改写成 `{pluginId}.{name}`。每个方法的用法、错误码和实验室例子见 [主子全局通道](./15-主子全局通道.md)，现行架构见 [全局通信统一门面与主子接入](./16-全局通信统一门面与主子接入.md)。
 
 `opts` 字段：
 
@@ -476,6 +476,6 @@ export type HostBridgeProps = {
 | `modules:chat` | `modules.openThread` |
 | `modules:point` | `modules.point`，且 `host.surface` 必须是已登记扩展点 |
 | `event:topic` | `event.onTopic` `event.offTopic`，且 `host.topics` 必须非空 |
-| `event:channel` | `channel.get` `channel.set` `channel.on` `channel.off` `channel.request` `channel.handle`。`host.channels` 可选，写了才按名单收紧 |
+| `event:channel` | `channel.get` `channel.set` `channel.on` `channel.off` `channel.request` `channel.handle`。**须同时写非空 `host.channels`**，冻结门闩默认拒绝 |
 
 只申请你真正要调用的权限。多写不会让界面多出按钮，少写则对应字段为 `undefined`。

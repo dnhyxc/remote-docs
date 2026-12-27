@@ -17,6 +17,9 @@ import ch09Zh from '../../../wiki/mf-arch/09-扩展点从目录到上屏.md?raw'
 import ch10Zh from '../../../wiki/mf-arch/10-Vue挂载与iframe握手.md?raw';
 import ch11Zh from '../../../wiki/mf-arch/11-宿主数据主题如何投递.md?raw';
 import ch12Zh from '../../../wiki/mf-arch/12-主子全局通道如何投递.md?raw';
+import ch13Zh from '../../../wiki/mf-arch/13-全局通信实现原理与统一门面.md?raw';
+import ch14Zh from '../../../wiki/mf-arch/14-全局通信逐逻辑拆解.md?raw';
+import ch15Zh from '../../../wiki/mf-arch/15-全局通信治理与接入落地.md?raw';
 import readmeEn from '../../../wiki/mf-arch/en-US/README.md?raw';
 import ch01En from '../../../wiki/mf-arch/en-US/01-实现原理.md?raw';
 import ch02En from '../../../wiki/mf-arch/en-US/02-维护指南.md?raw';
@@ -30,6 +33,9 @@ import ch09En from '../../../wiki/mf-arch/en-US/09-扩展点从目录到上屏.m
 import ch10En from '../../../wiki/mf-arch/en-US/10-Vue挂载与iframe握手.md?raw';
 import ch11En from '../../../wiki/mf-arch/en-US/11-宿主数据主题如何投递.md?raw';
 import ch12En from '../../../wiki/mf-arch/en-US/12-主子全局通道如何投递.md?raw';
+import ch13En from '../../../wiki/mf-arch/en-US/13-全局通信实现原理与统一门面.md?raw';
+import ch14En from '../../../wiki/mf-arch/en-US/14-全局通信逐逻辑拆解.md?raw';
+import ch15En from '../../../wiki/mf-arch/en-US/15-全局通信治理与接入落地.md?raw';
 import { nestPluginAppDevToc } from '@/views/pluginAppDev/assemble';
 import { assembleMfArch } from './assemble';
 
@@ -48,6 +54,9 @@ const ZH = {
 		ch10Zh,
 		ch11Zh,
 		ch12Zh,
+		ch13Zh,
+		ch14Zh,
+		ch15Zh,
 	],
 };
 
@@ -66,6 +75,9 @@ const EN = {
 		ch10En,
 		ch11En,
 		ch12En,
+		ch13En,
+		ch14En,
+		ch15En,
 	],
 };
 

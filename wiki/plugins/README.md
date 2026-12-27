@@ -2,6 +2,20 @@
 
 本域记录 Module Federation 动态插件、Host / Remote 桥接、声明式扩展点、插件注册与发布等实现。业务页面如何挂载扩展点见对应功能域专题；规划态方案仍放在 `ideas/`，不与已落地实现混写。
 
+## 本轮变更索引（2026-12-26 全局通信统一门面）
+
+一功能一文件，各专题含改动前/后完整符号、逐行注释与流程图；接入手册见 [../plugin-app-dev/16-全局通信统一门面与主子接入.md](../plugin-app-dev/16-全局通信统一门面与主子接入.md)。
+
+| 专题 | 一句话 |
+|------|--------|
+| [统一通信门面.md](./统一通信门面.md) | **主文档**：`FedBus` 统一裁决事件/状态/RPC，建桥时冻结 `CapabilitySnapshot` 作为唯一权限事实来源 |
+| [通道总线治理.md](./通道总线治理.md) | `ChannelBus` 默认拒绝、定向投递、Tombstone、逻辑时钟、跨窗幂等与 RPC 去重 |
+| [插件清单验签.md](./插件清单验签.md) | `integrity` + ECDSA 签名信任锚、WebCrypto 验签、先验后建桥与发布期脚本 |
+| [注入签名.md](./注入签名.md) | 插件中心「注入签名」按钮、服务端重算签名接口与编辑器刷新闭环 |
+| [实验室通道桥接.md](./实验室通道桥接.md) | 配置驱动的 `LAB_CHANNEL_BRIDGES`、echo 回显、relay 中转与 router 安装入口 |
+| [桥接安全加固.md](./桥接安全加固.md) | `HTTP_ORIGIN_DENIED` 修复、`scopedHttp`、段边界校验、iframe RPC 权限后置与线上密钥防护 |
+| [扩展点状态治理.md](./扩展点状态治理.md) | `PointState` 全局单例、信号归属注入、统一 dispose、主题去重与写入监听集合化 |
+
 ## 当前主文档
 
 | 文档 | 说明 |
@@ -55,7 +69,7 @@
 | [插件中心应用位置.md](./插件中心应用位置.md) | **现行卡片底栏（2026-12-24）**：`pluginPlaces` 从挂载字段推导适用位置标签替换「有/无侧栏」；含完整对比与逐行注释，规划底稿见 [../ideas/plugins/插件中心应用位置.md](../ideas/plugins/插件中心应用位置.md)；`host.topics`/`host.channels` 分类修正见 [能力声明插件分类修正.md](./能力声明插件分类修正.md) |
 | [能力声明插件分类修正.md](./能力声明插件分类修正.md) | **现行分类与位置判据（2026-12-26）**：`catalogKind` 与 `pluginPlaces` 改按 `host.surface`/`host.slot` 判定挂载槽，仅声明能力而不挂载的插件不再被误归为「插件」Tab 或漏标独立路由 |
 | [宿主数据主题通知.md](./宿主数据主题通知.md) | **现行主文档（2026-12-25）**：共享 `HttpClient` 成功写入 → 注册表 `host.writes` / `host.topics` 并集 → 50ms 合并 → `EventBus.emitTopic` 门闩投递 → `event.onTopic` iframe RPC；含全部改动前/后完整符号与逐行注释，规划底稿见 [../ideas/plugins/插件写入识别.md](../ideas/plugins/插件写入识别.md) |
-| [主子全局通道.md](./主子全局通道.md) | **现行主文档（2026-12-26，完整实现归档）**：`ChannelBus` 快照与门闩 → 注册表 `event:channel` + `host.channels` → 主站 `channels/` 与插件 `api.channel` → iframe RPC 与补推；含全部改动前/后完整符号与逐行注释、架构与时序图。规划底稿见 [../ideas/plugins/主子全局通信.md](../ideas/plugins/主子全局通信.md) |
+| [主子全局通道.md](./主子全局通道.md) | **通道实现归档（2026-12-26 首版）**：`ChannelBus` 快照与门闩 → 注册表 `event:channel` + `host.channels` → 主站 `channels/` 与插件 `api.channel` → iframe RPC 与补推；含全部改动前/后完整符号与逐行注释、架构与时序图。**统一门面改造后的权限裁决、总线重写与信任锚以 [统一通信门面.md](./统一通信门面.md)、[通道总线治理.md](./通道总线治理.md)、[插件清单验签.md](./插件清单验签.md) 为准**，本篇保留首版落地对照。接入手册见 [../plugin-app-dev/15-主子全局通道.md](../plugin-app-dev/15-主子全局通道.md) 与 [../plugin-app-dev/16-全局通信统一门面与主子接入.md](../plugin-app-dev/16-全局通信统一门面与主子接入.md)。规划底稿见 [../ideas/plugins/主子全局通信.md](../ideas/plugins/主子全局通信.md) |
 | [划线变更插件通知.md](./划线变更插件通知.md) | **历史快照（2026-12-24）**：阅读页 4 条划线成功分支经 `eventBus.emit('ebookHighlights','changed')` 通知全书划线插件；已被 [宿主数据主题通知.md](./宿主数据主题通知.md) 取代 |
 | [插件书架切换.md](./插件书架切换.md) | 插件启用、停用与持久化 |
 | [插件启用偏好持久化.md](./插件启用偏好持久化.md) | 按账号同步启用偏好，避免 Web 与桌面端状态不一致 |

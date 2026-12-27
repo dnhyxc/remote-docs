@@ -1,6 +1,8 @@
 # API method reference
 
-This document lists public methods, parameters, and return values in the current source. Grouped by package and module. Unexported internal functions are mentioned only when needed to understand the chain.
+This document lists public methods, parameters, and return values in the source. Grouped by package and module. Unexported internal functions are mentioned only when needed to understand the chain.
+
+> **Current implementation note (2026-12-26)**: global communication converges on the `FedBus` facade and a frozen capability gate; empty `host.channels` denies all channels, and the catalog enforces `integrity` + ECDSA signature. New `fedBus` / `capabilityGate` / `CapabilitySnapshot` / `FedEnvelope` and the logic-by-logic explanation are in [13](./13-全局通信实现原理与统一门面.md), [14](./14-全局通信逐逻辑拆解.md), [15](./15-全局通信治理与接入落地.md); first-version channel/topic sections remain as historical comparisons.
 
 ---
 
@@ -352,21 +354,21 @@ Unsubscribe from a topic with the same function reference.
 
 `pending.surface` is required. `pending.data` is an optional locator hint. Plugins that pass the gate receive `{ topic, surface, pluginId, data }`. `pluginId` is the receiver.
 
-#### `eventBus.setTopicGate(pluginId, gate)`
+#### ~~`eventBus.setTopicGate(pluginId, gate)`~~ (removed)
 
-Written by `createHostBridge`. `null` clears that plugin’s gate. The meanings of `gate.permissions`, `gate.topics`, and optional `gate.surface` are in [11](./11-宿主数据主题如何投递.md).
+First version: written by `createHostBridge`, with `null` clearing the gate. Current: `capabilityGate.set(id, freezeCapabilities(d))` at bridge creation and `capabilityGate.allowsTopic(pluginId, topic, surface)` on delivery; `emitTopic` goes through `fedBus.emitTopic`. See [11](./11-宿主数据主题如何投递.md) and [14](./14-全局通信逐逻辑拆解.md).
 
-#### `channelBus.set(name, data, from)`
+#### `channelBus.set(name, data, from, opts?)`
 
-After validating the channel name and payload, overwrite that channel’s snapshot and notify host listeners and declared plugins. `from` is `'host'` or a plugin id. A plugin write must pass the gate.
+After validating name, gate and payload, overwrite that channel’s snapshot and notify host listeners and declared plugins. `from` is `'host'` or a plugin id; plugin writes must pass `capabilityGate.allowsChannel`. `opts` may carry `to` / `fromSync` / `at` / `windowId` / `logicalClock` / `tombstone` / `pluginOwnership`. Host writes go through `fedBus.setState`. See L13 of [14](./14-全局通信逐逻辑拆解.md).
 
 #### `channelBus.get(name)`
 
 Return a clone of that channel’s snapshot. Never written, or an illegal name, returns `undefined`.
 
-#### `channelBus.onHost(name, handler)` / `offHost` / `onPlugin` / `offPlugin` / `setGate` / `clearPlugin`
+#### `channelBus.onHost(name, handler)` / `offHost` / `onPlugin` / `offPlugin` / ~~`setGate` (removed)~~ / `clearPlugin`
 
-Host listeners do not check lists. Plugin listeners must pass the gate. `clearPlugin` clears that plugin’s listeners and gate, and keeps the snapshot. Details are in [12](./12-主子全局通道如何投递.md).
+Host listeners do not check lists; plugin listeners must pass `capabilityGate.allowsChannel` (frozen snapshot, empty list denies by default). `clearPlugin` clears listeners, owned snapshots, RPC handlers and the frozen snapshot, keeps the audit trail and broadcasts `clear-plugin`. First version in [12](./12-主子全局通道如何投递.md), current in [14](./14-全局通信逐逻辑拆解.md).
 
 #### `createPluginSyncBus(config)`
 
@@ -920,7 +922,7 @@ Union of `host.topics` on enabled plugins that declared `event:topic`.
 
 #### `declaredHostChannels()`
 
-Union of written `host.channels` on enabled plugins that declared `event:channel`. Plugins that omitted the list add no names.
+Union of written `host.channels` on enabled plugins that declared `event:channel`. Plugins that omitted the list add no names; currently an empty `CapabilitySnapshot.channels` denies all channels for that plugin.
 
 #### `hostChannel.get/set/on/off`
 
@@ -968,7 +970,7 @@ Requires both `event:topic` and a non-empty `host.topics`; otherwise these metho
 
 ### `api.channel.get/set/on/off`
 
-Requires `event:channel`; otherwise the whole object is absent. `host.channels` is optional; after a non-empty list is written, the name must also be on that list. The callback argument is the envelope `{ channel, data, from, pluginId }`. Fields and delivery rules are in [12](./12-主子全局通道如何投递.md).
+Requires `event:channel`; otherwise the whole object is absent. `host.channels` is the only allow-list: an empty set denies all channels, adjudicated by the frozen `CapabilitySnapshot`; restricted names and `pluginId.shortName` forms are rejected. The callback argument is the envelope `{ channel, data, from, pluginId?, to? }`. Current fields and delivery rules are in [14](./14-全局通信逐逻辑拆解.md) and [15](./15-全局通信治理与接入落地.md); first-version comparison in [12](./12-主子全局通道如何投递.md).
 
 ### `api.http.get/post/put/delete`
 

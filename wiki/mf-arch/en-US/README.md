@@ -1,7 +1,7 @@
 # Micro-frontend architecture: implementation and maintenance
 
 > Compiled from `packages/federation-kit`, `apps/frontend/src/federation`, and the currently connected sub-app / plugin source.  
-> Date: 2026-12-25. Reader goal: after reading, you can land the same architecture in another project, and maintain this repository step by step.
+> Date: 2026-12-26. Chapters 13→15 now cover the principles, logic-by-logic breakdown and governance of current global communication. Reader goal: after reading, you can land the same architecture in another project, and maintain this repository step by step.
 
 ## Reading order
 
@@ -25,13 +25,16 @@ Build the full picture first, then open each implementation along the real call 
 | [09 Extension points from catalog to screen](./09-扩展点从目录到上屏.md) | catalog → session → `useHostPointPage` → `HostPoint` → plugin `modules.point` |
 | [10 Vue mount and iframe handshake](./10-Vue挂载与iframe握手.md) | How Vue `mount(el, bridge)` is wrapped as a React component; how an untrusted page does ready / init / rpc |
 | [11 How host data topics are delivered](./11-宿主数据主题如何投递.md) | How a successful write is recognized from the registry, coalesced, and delivered by page and plugin; why `point.subscribe` and hardcoded paths are not used |
-| [12 How host and sub-app channels are delivered](./12-主子全局通道如何投递.md) | How named channels deliver behind the registry gate, keep a snapshot, and replay into an iframe; and how they split work with topics |
+| [12 How host and sub-app channels are delivered](./12-主子全局通道如何投递.md) | First-version named-channel delivery, snapshot and iframe replay; current semantics are in 13→15 |
+| [13 Global communication principles and unified facade](./13-全局通信实现原理与统一门面.md) | Why `FedBus` + a frozen capability gate; three abstractions, three primitives, architecture and write sequence |
+| [14 Global communication logic by logic](./14-全局通信逐逻辑拆解.md) | L01–L26 along the call chain: what / why / key parameters / boundaries and error codes |
+| [15 Governance and integration](./15-全局通信治理与接入落地.md) | `host.channels` deny-by-default, host/sub-app examples, signature injection, keys, troubleshooting and acceptance |
 
-Suggestion: skim 01, then read 05→12; return to 02 for day-to-day maintenance; return to 03 for signatures / parameters.
+Suggestion: skim 01, then read 05→15, where 13→15 are the authoritative description of current global communication; return to 02 for day-to-day maintenance; return to 03 for signatures / parameters.
 
 ## In one sentence
 
-The main site is the Host. The plugin catalog is a JSON file. Trusted plugins use Module Federation to mount Remote components into the Host React tree; untrusted plugins use iframe + `postMessage`. The Host trims `api` by permissions, and uses the registry to decide routes, the sidebar, product-area cards, and page extension points.
+The main site is the Host. The plugin catalog is a JSON file. Trusted plugins use Module Federation to mount Remote components into the Host React tree; untrusted plugins use iframe + `postMessage`. The Host trims `api` by permissions, and uses the registry to decide routes, the sidebar, product-area cards, and page extension points; all global communication goes through the `FedBus` facade, whose permission fact is a `CapabilitySnapshot` frozen at bridge creation.
 
 ## Source map (implementation only, not docs)
 

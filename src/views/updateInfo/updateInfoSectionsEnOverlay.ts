@@ -2524,4 +2524,34 @@ export const UPDATE_INFO_BULLETS_EN: Record<
 		description:
 			'Plugins that only declare data-notification or channel capability without being embedded in a business page are no longer misfiled under Plugins; they now appear under Apps with their standalone route location. Location labels for genuinely embedded plugins and the Enter button behavior remain unchanged.',
 	},
+	's25-142': {
+		title: 'One-click "Inject signatures" in plugin configuration',
+		description:
+			'After editing the plugin registry, a Super Admin can click "Inject signatures" at the far left of the toolbar. The server recomputes a content digest for every entry package, signs it with the server-side private key, writes the list back, then refreshes the editor and reloads plugins—unsaved edits in the editor are preserved. Adjusting an entry or a build no longer requires manual signing on a release machine. The button is mutually exclusive with save and upload actions, shows a clear in-progress state, and reports how many plugins and entries were updated on success.',
+	},
+	's25-143': {
+		title: 'Integrity checks and digital signatures for the plugin registry',
+		description:
+			'Before a plugin loads, the host compares the content digest of its entry package and verifies the registry signature. A digest mismatch, missing signature, or invalid signature rejects the plugin outright, so replaced static assets, mismatched builds, or tampered cached entries cannot run. Only a verified configuration is used to decide plugin capabilities, and older caches without the trust fields are treated as invalid and refetched.',
+	},
+	's25-144': {
+		title: 'Plugin communication now follows declared capabilities only',
+		description:
+			'Channels, topics, and remote calls between the host and plugins are now arbitrated against the capabilities declared when the plugin is published. Anything undeclared is denied by default—an empty name list no longer means "allow all", and runtime cache changes can no longer shift permissions. Restricted sensitive channel names are blocked whether written as a short name or as a plugin-prefixed full name. Switching accounts, disabling, or unloading a plugin clears its state and cross-window snapshots so stale data cannot keep being read.',
+	},
+	's25-145': {
+		title: 'Lab sub-app communication and "Write back to host" restored',
+		description:
+			'Snapshot delivery, write-back, and cross-lab relaying between the three lab apps and the host now follow declared rules in the plugin configuration page; rules are not installed when the registry does not declare them or the plugin is disabled. Clicking "Write back to host" immediately echoes the content to the public channel for all subscribers, so the button always produces visible feedback. The issue where plugin network requests were denied wholesale during loading is also fixed: declared addresses work normally while other addresses remain blocked.',
+	},
+	's25-146': {
+		title: 'Editor works offline, with a retry on load failure',
+		description:
+			'The knowledge-base Markdown editor no longer depends on an external code-hosting service, so editing, preview, split view, and code-fence formatting work even offline, on a weak network, or in the desktop app. If the editor ever fails to load, the page shows the failure reason and a "Reload" button instead of staying on a spinner forever. The desktop app is updated to 1.0.243 alongside this change.',
+	},
+	's25-147': {
+		title: 'Code highlighting works offline and follows the theme',
+		description:
+			'Code-block highlighting styles in chat messages, session history, the document page, knowledge-base previews, and Daily Reading streaming previews are now shipped with the app, so code no longer appears uncolored offline or in the desktop app. Colors switch immediately with light/dark themes, while code-block copy and download actions are unchanged.',
+	},
 };

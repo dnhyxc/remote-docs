@@ -36,6 +36,7 @@
 | [plugins/主站通道导入.md](./plugins/主站通道导入.md) | **主站导入通道收发**（现行入口的规划底稿）：主站模块从 `@/federation` 导入 `hostChannel` / `listenDeclaredChannels` 听全部已声明通道并按名发送；文中 `installHostChannels()` 为方案设想，当前工作区无该安装文件，总线挂在 `globalThis` 无需启动安装 |
 | [plugins/主子通道用法对齐.md](./plugins/主子通道用法对齐.md) | **主子通道用法对齐**（已落地）：保留按名通道、快照和门闩。补订阅立即回放、快照写入方和 iframe 补推真实 `from`。打开插件期间要一直听，监听挂在 Layout |
 | [plugins/全局通信收口.md](./plugins/全局通信收口.md) | **全局通信收口**（规划）：保持 `event:channel` 即可用新通道名，`host.channels` 仍可选收紧。宿主通道只许宿主写；敏感快照走受限名；卸载和登出清快照；插件订阅默认回放；主题按 topic+hint 合并。同一条 ChannelBus 上补定向 `to`、`request`/`handle`、宿主级跨窗镜像和不含载荷的轨迹。独立窗私有协议仍走 `api.window.sync` |
+| [plugins/微前端通信统一门面.md](./plugins/微前端通信统一门面.md) | **微前端通信统一门面**（规划，只按源码逻辑设计）：三候选比对后选「`FedBus` 门面 + `CapabilitySnapshot` 冻结门闩 + 兼容代理」，复用 `EventBus`/`ChannelBus`/`createPluginSyncBus`，统一跨窗 `msgId` 幂等、逻辑时钟与 `disposePlugin` 生命周期；iframe sandbox 不在范围内 |
 | [plugins/插件私有通道前缀.md](./plugins/插件私有通道前缀.md) | **插件私有回写自动加插件 id 前缀**（已落地）：共享通道保持公开名。私有回写传 `{ scope: 'plugin' }`，桥接层改写成 `{pluginId}.{name}`。主站用 `hostChannel.onPlugin` 读取。不传 scope 的旧回写保持原样 |
 | [plugins/全站插件接入.md](./plugins/全站插件接入.md) | **全站插件接入收口**（规划）：按挂载面只保留四套公共入口。并补上词库文字触发器、生词按 `routePath` 查找、布局整页卸载时关闭带 `scope` 的词库抽屉 |
 | [plugins/插件接入点统一.md](./plugins/插件接入点统一.md) | **插件接入点统一**（规划）：扩展点只由 toolbar / toggle / page / command 四种角色、一份叠放表和一份命令闭集组成；开关只留槽位会话。新插件填同一张清单，不再为每个点手写槽位参数 |
