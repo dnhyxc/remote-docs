@@ -1,7 +1,7 @@
 # Micro-frontend architecture: implementation and maintenance
 
 > Compiled from `packages/federation-kit`, `apps/frontend/src/federation`, and the currently connected sub-app / plugin source.  
-> Date: 2026-12-26. Chapters 13→15 now cover the principles, logic-by-logic breakdown and governance of current global communication. Reader goal: after reading, you can land the same architecture in another project, and maintain this repository step by step.
+> Date: 2026-12-26; updated 2026-12-28. Chapters 13→15 cover the principles, logic-by-logic breakdown and governance of current global communication; chapter 16 covers the purpose, runtime flow, mechanics, and boundaries of admission contract signing (`admission-v1`). Reader goal: after reading, you can land the same architecture in another project, and maintain this repository step by step.
 
 ## Reading order
 
@@ -29,8 +29,9 @@ Build the full picture first, then open each implementation along the real call 
 | [13 Global communication principles and unified facade](./13-全局通信实现原理与统一门面.md) | Why `FedBus` + a frozen capability gate; three abstractions, three primitives, architecture and write sequence |
 | [14 Global communication logic by logic](./14-全局通信逐逻辑拆解.md) | L01–L26 along the call chain: what / why / key parameters / boundaries and error codes |
 | [15 Governance and integration](./15-全局通信治理与接入落地.md) | `host.channels` deny-by-default, host/sub-app examples, signature injection, keys, troubleshooting and acceptance |
+| [16 Admission contract signing: runtime flow and mechanics](./16-准入契约签名运行过程与工作原理.md) | Purpose and constraints of `admission-v1`, three signing entry points, startup/release sequences, payload whitelist and stable serialization, ECDSA verification and consistency gate, capabilities and trust boundary, re-signing decision table |
 
-Suggestion: skim 01, then read 05→15, where 13→15 are the authoritative description of current global communication; return to 02 for day-to-day maintenance; return to 03 for signatures / parameters.
+Suggestion: skim 01, then read 05→15, where 13→15 are the authoritative description of current global communication; continue with 16 for the full story of the catalog trust anchor; return to 02 for day-to-day maintenance; return to 03 for signatures / parameters.
 
 ## In one sentence
 

@@ -2554,4 +2554,24 @@ export const UPDATE_INFO_BULLETS_EN: Record<
 		description:
 			'Code-block highlighting styles in chat messages, session history, the document page, knowledge-base previews, and Daily Reading streaming previews are now shipped with the app, so code no longer appears uncolored offline or in the desktop app. Colors switch immediately with light/dark themes, while code-block copy and download actions are unchanged.',
 	},
+	's25-148': {
+		title: 'Plugin catalog now signs an admission contract',
+		description:
+			'What is verified when a plugin is listed changed from a digest of the entry artifact to the authorization information describing who may connect with which permissions. Publishing a new sub-app version no longer needs re-signing, and the "released without re-signing, everything rejected" failure is gone; changing an entry, permissions, or channel allowlists without signing is rejected immediately, and tampering with the catalog cannot escalate privileges. The desktop app is updated to 1.0.246 alongside this change.',
+	},
+	's25-149': {
+		title: 'Saving the catalog signs it automatically, with clear recovery guidance',
+		description:
+			'When a Super Admin clicks "Save to server" in the plugin configuration page, the admission contract is signed automatically and the editor is refreshed, so there is no separate signing button to remember. If automatic signing fails, the message explicitly says the catalog was saved and asks you to click "Sign admission contract" to retry manually, instead of reporting a generic save failure. A manual sign reports how many plugins were resigned, how many contracts were processed, and lists the affected plugins; older caches without signing information are treated as invalid and refetched.',
+	},
+	's25-150': {
+		title: 'New plugin versions take effect immediately',
+		description:
+			'After an untrusted module running in an isolated page publishes a new version, the host detects it and loads the new content, so the desktop app no longer keeps an old page or shows a blank panel with no content. Third-party pages that do not allow reading fall back to the previous behavior automatically, so normal use is unaffected. Publishers only deploy their own assets; no host configuration changes are needed.',
+	},
+	's25-151': {
+		title: 'Interface polish',
+		description:
+			'Default text contrast in dark themes is higher, and the plugin center category counters and card icons now use theme-aware colors that are clearer and more consistent. Clicking "Save" in the knowledge base shows a spinner on the button so the in-progress state is obvious, and the original icon returns as soon as saving finishes or fails.',
+	},
 };

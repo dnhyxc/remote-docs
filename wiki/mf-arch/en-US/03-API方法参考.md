@@ -20,7 +20,7 @@ Create a Host federation instance. Default `asDefault: true` writes the global s
 | `options.fetchRegistry` | `(opts?: { force?: boolean }) => Promise<PluginRegistry>` | Custom catalog fetch. This repo passes `fetchPluginRegistry` |
 | `options.hostApiVersion` | `string` | Host API version. Default `1.0.0` |
 | `options.prod` | `boolean` | Whether production. Affects whether entry may be http. Default looks at `process.env.NODE_ENV` |
-| `options.skipIntegrity` | `boolean` | Whether to skip integrity. kit runtime default `true` |
+| `options.signaturePublicKey` | `string` | Admission contract verification public key (SPKI PEM). Mandatory; missing key rejects everything. This repo passes `PLUGIN_SIGNATURE_PUBLIC_KEY` |
 | `options.storagePrefix` | `string` | Local storage prefix. Default `mf.plugin`. This repo uses `dnhyxc.plugin` |
 | `options.registryCacheKey` | `string` | Catalog cache key. Default `${storagePrefix}.registry.v1` |
 | `options.iframeChannel` | `string` | iframe postMessage channel. Default `mf-iframe`. This repo uses `dnhyxc-mf-iframe` |
@@ -153,14 +153,13 @@ Merge verification environment.
 | --- | --- |
 | `env.hostApiVersion` | Host API version |
 | `env.prod` | Whether production |
-| `env.skipIntegrity` | Whether to skip integrity |
 | `env.translate` | Error-copy translation |
 
 #### `verifyPlugin(descriptor)`
 
-Verify one plugin. Failure throws `PluginVerifyError`; `code` is `TRUST` / `ORIGIN` / `HOST_API` / `INTEGRITY` / `SIGNATURE` / `IFRAME`.
+Verify one plugin. Failure throws `PluginVerifyError`; `code` is `TRUST` / `ORIGIN` / `HOST_API` / `SIGNATURE` / `IFRAME` (`INTEGRITY` was removed with the compatibility layer).
 
-Untrusted only checks `iframeUrl` and protocol. Trusted checks entry protocol, hostApiRange, optional integrity, and `signature === 'invalid'`.
+Untrusted checks `iframeUrl` and protocol, then still verifies the admission contract signature. Trusted checks entry protocol, hostApiRange, `signatureScheme === 'admission-v1'`, and then performs a purely local ECDSA verification of `admissionPayload()` with no `fetch(entry)`; see L02 of [14](./14-全局通信逐逻辑拆解.md) and [16](./16-准入契约签名运行过程与工作原理.md).
 
 ---
 
@@ -1091,7 +1090,7 @@ Static read of the catalog. Fallback: `GET /api/upload/remotes/plugins-registry.
 
 ### `PluginHostConfig`
 
-Final runtime config. Fields see `config/types.ts`: `hostApiVersion`, `prod`, `skipIntegrity`, `storagePrefix`, `registryCacheKey`, `fetchRegistry`, `persistEnabled`, `enabledStore`, `capabilities`, `styleIsolation`, `iframeChannel`, `createRouteElement`, `iframeRpcHandlers`, `translate`.
+Final runtime config. Fields see `config/types.ts`: `hostApiVersion`, `prod`, `signaturePublicKey`, `storagePrefix`, `registryCacheKey`, `fetchRegistry`, `persistEnabled`, `enabledStore`, `capabilities`, `styleIsolation`, `iframeChannel`, `createRouteElement`, `iframeRpcHandlers`, `translate`.
 
 ### `LoadedPlugin.status`
 

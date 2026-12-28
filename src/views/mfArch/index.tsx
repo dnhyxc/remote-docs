@@ -20,6 +20,7 @@ import ch12Zh from '../../../wiki/mf-arch/12-主子全局通道如何投递.md?r
 import ch13Zh from '../../../wiki/mf-arch/13-全局通信实现原理与统一门面.md?raw';
 import ch14Zh from '../../../wiki/mf-arch/14-全局通信逐逻辑拆解.md?raw';
 import ch15Zh from '../../../wiki/mf-arch/15-全局通信治理与接入落地.md?raw';
+import ch16Zh from '../../../wiki/mf-arch/16-准入契约签名运行过程与工作原理.md?raw';
 import readmeEn from '../../../wiki/mf-arch/en-US/README.md?raw';
 import ch01En from '../../../wiki/mf-arch/en-US/01-实现原理.md?raw';
 import ch02En from '../../../wiki/mf-arch/en-US/02-维护指南.md?raw';
@@ -36,6 +37,7 @@ import ch12En from '../../../wiki/mf-arch/en-US/12-主子全局通道如何投�
 import ch13En from '../../../wiki/mf-arch/en-US/13-全局通信实现原理与统一门面.md?raw';
 import ch14En from '../../../wiki/mf-arch/en-US/14-全局通信逐逻辑拆解.md?raw';
 import ch15En from '../../../wiki/mf-arch/en-US/15-全局通信治理与接入落地.md?raw';
+import ch16En from '../../../wiki/mf-arch/en-US/16-准入契约签名运行过程与工作原理.md?raw';
 import { nestPluginAppDevToc } from '@/views/pluginAppDev/assemble';
 import { assembleMfArch } from './assemble';
 
@@ -57,6 +59,7 @@ const ZH = {
 		ch13Zh,
 		ch14Zh,
 		ch15Zh,
+		ch16Zh,
 	],
 };
 
@@ -78,6 +81,7 @@ const EN = {
 		ch13En,
 		ch14En,
 		ch15En,
+		ch16En,
 	],
 };
 

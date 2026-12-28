@@ -20,7 +20,7 @@
 | `options.fetchRegistry` | `(opts?: { force?: boolean }) => Promise<PluginRegistry>` | 自定义拉清单。本仓传入 `fetchPluginRegistry` |
 | `options.hostApiVersion` | `string` | Host API 版本。缺省 `1.0.0` |
 | `options.prod` | `boolean` | 是否生产。影响 entry 是否允许 http。缺省看 `process.env.NODE_ENV` |
-| `options.skipIntegrity` | `boolean` | 是否跳过 integrity。kit 运行时缺省 `true` |
+| `options.signaturePublicKey` | `string` | 准入契约验签公钥（SPKI PEM）。必填，缺失即全部拒载；本仓传 `PLUGIN_SIGNATURE_PUBLIC_KEY` |
 | `options.storagePrefix` | `string` | 本地存储前缀。缺省 `mf.plugin`。本仓用 `dnhyxc.plugin` |
 | `options.registryCacheKey` | `string` | 清单缓存键。缺省 `${storagePrefix}.registry.v1` |
 | `options.iframeChannel` | `string` | iframe postMessage 频道。缺省 `mf-iframe`。本仓用 `dnhyxc-mf-iframe` |
@@ -153,14 +153,13 @@ https 一律通过。非生产允许 `http://localhost` 与 `http://127.0.0.1`�
 | --- | --- |
 | `env.hostApiVersion` | Host API 版本 |
 | `env.prod` | 是否生产 |
-| `env.skipIntegrity` | 是否跳过完整性 |
 | `env.translate` | 错误文案翻译 |
 
 #### `verifyPlugin(descriptor)`
 
-校验一条插件。失败抛 `PluginVerifyError`，`code` 为 `TRUST` / `ORIGIN` / `HOST_API` / `INTEGRITY` / `SIGNATURE` / `IFRAME`。
+校验一条插件。失败抛 `PluginVerifyError`，`code` 为 `TRUST` / `ORIGIN` / `HOST_API` / `SIGNATURE` / `IFRAME`（`INTEGRITY` 已随兼容层下线）。
 
-不可信只查 `iframeUrl` 与协议。可信查 entry 协议、hostApiRange、可选 integrity、`signature === 'invalid'`。
+不可信查 `iframeUrl` 与协议后仍验准入契约签名。可信查 entry 协议、hostApiRange、`signatureScheme === 'admission-v1'`，再对 `admissionPayload()` 做本地 ECDSA 验签，不发 `fetch(entry)`；详见 [14](./14-全局通信逐逻辑拆解.md) 的 L02 与 [16](./16-准入契约签名运行过程与工作原理.md)。
 
 ---
 
@@ -1091,7 +1090,7 @@ https 一律通过。非生产允许 `http://localhost` 与 `http://127.0.0.1`�
 
 ### `PluginHostConfig`
 
-运行时最终配置。字段见 `config/types.ts`：`hostApiVersion`、`prod`、`skipIntegrity`、`storagePrefix`、`registryCacheKey`、`fetchRegistry`、`persistEnabled`、`enabledStore`、`capabilities`、`styleIsolation`、`iframeChannel`、`createRouteElement`、`iframeRpcHandlers`、`translate`。
+运行时最终配置。字段见 `config/types.ts`：`hostApiVersion`、`prod`、`signaturePublicKey`、`storagePrefix`、`registryCacheKey`、`fetchRegistry`、`persistEnabled`、`enabledStore`、`capabilities`、`styleIsolation`、`iframeChannel`、`createRouteElement`、`iframeRpcHandlers`、`translate`。
 
 ### `LoadedPlugin.status`
 

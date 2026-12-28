@@ -2,6 +2,20 @@
 
 本域记录 Module Federation 动态插件、Host / Remote 桥接、声明式扩展点、插件注册与发布等实现。业务页面如何挂载扩展点见对应功能域专题；规划态方案仍放在 `ideas/`，不与已落地实现混写。
 
+## 本轮变更索引（2026-12-28 准入契约签名）
+
+一功能一文件，各专题含改动前/后完整符号、100% 逐行中文注释与 Mermaid 图；设计问答实录在主仓 `apps/frontend/src/federation/wiki/admission.md`，架构/开发手册见 [../mf-arch/16-准入契约签名运行过程与工作原理.md](../mf-arch/16-准入契约签名运行过程与工作原理.md)、[../plugin-app-dev/17-准入契约签名运行过程与工作原理.md](../plugin-app-dev/17-准入契约签名运行过程与工作原理.md)，规划落地记录见 [../ideas/plugins/插件准入契约签名.md](../ideas/plugins/插件准入契约签名.md)。
+
+| 专题 | 一句话 |
+|------|--------|
+| [准入契约签名.md](./准入契约签名.md) | **本轮主文档**：`admission-v1` 契约单点、宿主唯一验签路径、后端签名/副本、离线脚本、三方一致性门禁与 15 条测试；不 `fetch(entry)`、`integrity` 退化为历史字段 |
+| [清单保存自动签名.md](./清单保存自动签名.md) | 保存即签、`RegistryAutoSignError` 补签引导、`changedIds` 观测、缓存准入判定与中英文案 |
+| [iframe缓存失效优化.md](./iframe缓存失效优化.md) | untrusted iframe 用 HTML 内容指纹做 bust，key 重挂重建桥接，跨域失败回退 version-only |
+| [../ui/主题对比度调整.md](../ui/主题对比度调整.md) | 同批次视觉调整：`--theme-default` 改近白、徽标/图标令牌着色、设置菜单层级 |
+| [../knowledge/保存中状态指示.md](../knowledge/保存中状态指示.md) | 同批次小功能：知识库保存按钮在 `saveLoading` 时显示 `Spinner` |
+
+> **历史快照提示**：[插件清单验签.md](./插件清单验签.md) 与 [注入签名.md](./注入签名.md) 记录的是 `integrity-v1` 旧方案，正文已标注下线；现行实现以上表三篇与当前源码为准。
+
 ## 本轮变更索引（2026-12-26 全局通信统一门面）
 
 一功能一文件，各专题含改动前/后完整符号、逐行注释与流程图；接入手册见 [../plugin-app-dev/16-全局通信统一门面与主子接入.md](../plugin-app-dev/16-全局通信统一门面与主子接入.md)。

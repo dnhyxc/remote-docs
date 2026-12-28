@@ -4,9 +4,9 @@ This guide is compiled from the host integration code on the main site, the regi
 
 The current host API version on the main site is **`1.0.0`**. `hostApiRange` in the plugin manifest must cover this version; a common value is `"^1.0.0"`.
 
-> **Current implementation has changed.** The authoritative architecture reference (Chinese) is [16-全局通信统一门面与主子接入](../16-全局通信统一门面与主子接入.md): `FedBus` unified facade + frozen `CapabilitySnapshot` gate + declarative `LAB_CHANNEL_BRIDGES` + integrity/signature auto-injection, with every config/method/parameter explained and full host + React/Vue/iframe integration examples. Where this guide conflicts with it, chapter 16 and the current source win.
+> **Current implementation has changed.** The authoritative architecture references are [16-全局通信统一门面与主子接入](../16-全局通信统一门面与主子接入.md) and [17-准入契约签名运行过程与工作原理](./17-准入契约签名运行过程与工作原理.md): `FedBus` unified facade + frozen `CapabilitySnapshot` gate + declarative `LAB_CHANNEL_BRIDGES` + `admission-v1` admission-contract signing with save-and-sign, with every config/method/parameter explained and full host + React/Vue/iframe integration examples. Where this guide conflicts with them, chapters 16–17 and the current source win.
 
-Key semantic changes in the current implementation: `host.channels` is now a **required non-empty whitelist** (an empty set denies all channels, it no longer means "any legal name"); restricted channel `getUserInfo` is denied in both short and private-full forms; host-side seed/echo/relay is driven by the declarative `LAB_CHANNEL_BRIDGES` table instead of hardcoded `layout/index.tsx` effects; `integrity`/`signature` are injected by the plugin-center button rather than a manual script.
+Key semantic changes in the current implementation: `host.channels` is now a **required non-empty whitelist** (an empty set denies all channels, it no longer means "any legal name"); restricted channel `getUserInfo` is denied in both short and private-full forms; host-side seed/echo/relay is driven by the declarative `LAB_CHANNEL_BRIDGES` table instead of hardcoded `layout/index.tsx` effects; the trust anchor is `admission-v1` **admission-contract signing** (signing 15 authorization fields with ECDSA P-256/SHA-256, no `fetch(entry)` SHA-384 check), written automatically on save. `integrity` is an informational legacy field that takes no part in verification, and re-publishing a sub-app requires no re-signing.
 
 ## Reading order
 
@@ -16,8 +16,9 @@ Key semantic changes in the current implementation: `host.channels` is now a **r
 4. [HostBridge and permissions](./04-HostBridge与权限.md): every `api` method and parameter a plugin can receive.
 5. [Host data topics](./14-宿主数据主题.md): how an already open plugin refetches its own list after a successful host write. The manifest, methods, and envelope are in this chapter.
 6. [Host and sub-app channels](./15-主子全局通道.md): how the main site and declared plugins exchange payloads by channel name and read the last snapshot.
-7. [Unified global-communication facade and host/sub-app integration](../16-全局通信统一门面与主子接入.md) (Chinese): current architecture authority and full integration examples.
-8. Follow the form that matches yours:
+7. [Unified global-communication facade and host/sub-app integration](../16-全局通信统一门面与主子接入.md): current architecture authority and full integration examples.
+8. [Admission contract signing: runtime, principles and purpose](./17-准入契约签名运行过程与工作原理.md): what the `admission-v1` scheme signs, how save-and-sign works, why re-publishing needs no re-signing, and what it does and does not protect.
+9. Follow the form that matches yours:
    - [Trusted React sub-app](./05-React可信子应用.md)
    - [Trusted Vue sub-app](./06-Vue可信子应用.md)
    - [Multi-page and route-only sub-apps](./07-多页与仅路由子应用.md)
@@ -26,7 +27,7 @@ Key semantic changes in the current implementation: `host.channels` is now a **r
    - [Extension-point plugins](./10-扩展点插件.md)
    - [Standalone-window plugins](./11-独立窗插件.md)
    - [Multi-expose plugin repository](./12-多expose插件仓.md)
-9. [Publish, list, and accept](./13-发布上架与验收.md)
+10. [Publish, list, and accept](./13-发布上架与验收.md)
 
 ## Fictional projects in this guide
 

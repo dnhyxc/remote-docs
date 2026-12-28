@@ -215,6 +215,8 @@
 | [阅读逐词释义补全.md](./english/阅读逐词释义补全.md) | **今日阅读逐词中文要稳定齐全**（规划）：服务端按播放句切词，模型只回等长中文数组；虚词本地补空位；实词仍缺最多再打一轮。短文发布规则不变，旧篇打开详情时补一次 |
 | [阅读生成历史.md](./english/阅读生成历史.md) | **设置页生成历史**（规划）：终态快照进本机、按用户分桶；历史图标在生成按钮右侧；点记录打开资源生成信息弹窗；进行中行右侧 loading。行标题只解析第一段已闭合的短文 JSON |
 | [手动阅读按用户隔离.md](./english/手动阅读按用户隔离.md) | **手动篇只给本人**（规划）：`user_id` 可空；列表和详情为定时篇或当前用户的手动篇；无主旧手动篇不展示 |
+| [插件清单自动重签.md](./plugins/插件清单自动重签.md) | **子项目发布后主项目自动重签**（已被取代，不建议实施）：后端装 `@nestjs/schedule`，定时收敛器复用 `buildSignedRegistry()` 重算并原子写回。基于旧 `integrity-v1` payload，准入契约方案落地后不再需要，保留为决策记录 |
+| [插件准入契约签名.md](./plugins/插件准入契约签名.md) | **签准入契约，不签产物内容**（**已落地 2026-12-28；同日二次收窄删除 v1 兼容层，三次收窄把方案标识定为 `admission-v1` 当作首次实现**）：`admission.ts` 对 `id/entry/trust/permissions/host.channels` 等授权字段稳定序列化后签 ECDSA；当前**只有 `admission-v1` 一种方案**，验签强制开启、`signatureScheme` 必需、`--check` 对非 `admission-v1` 直接报错，`integrity` 只是历史信息性字段。发布零重签、`INTEGRITY` 窗口从结构上消失；含 M1–M4 与三次收窄落地记录 |
 
 **生成 Skill**：主仓 `dnhyxc-ai/.cursor/skills/feature-implementation-idea/SKILL.md`（默认落盘根目录：**本目录**）
 

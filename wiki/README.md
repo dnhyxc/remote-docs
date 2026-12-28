@@ -18,7 +18,7 @@
 | [`ops/`](./ops/)             | 部署、Nginx、本地上传目录               | [ops/README.md](./ops/README.md)                                                                                                         |
 | [`app/`](./app/)             | 前端壳层（构建、网络、文件选择）        | [app/README.md](./app/README.md)、[app/文档站新址.md](./app/文档站新址.md)、[app/插件卡片图标放大.md](./app/插件卡片图标放大.md) |
 | [`admin/`](./admin/)         | 运营后台（`dnhyxc-ai-admin`：分享管理、笔记预览、PM2 服务日志、后台布局） | [admin/README.md](./admin/README.md)                                                                                  |
-| [`plugins/`](./plugins/)    | 插件/微前端系统（MF、声明式扩展点、插件开发、全局通信门面） | [plugins/README.md](./plugins/README.md)（含 [本轮变更索引](./plugins/README.md#本轮变更索引2026-12-26-全局通信统一门面)）、[plugins/统一通信门面.md](./plugins/统一通信门面.md)、[plugins/通道总线治理.md](./plugins/通道总线治理.md)、[plugins/插件清单验签.md](./plugins/插件清单验签.md)、[plugins/注入签名.md](./plugins/注入签名.md)、[plugins/实验室通道桥接.md](./plugins/实验室通道桥接.md)、[plugins/桥接安全加固.md](./plugins/桥接安全加固.md)、[plugins/扩展点状态治理.md](./plugins/扩展点状态治理.md) |
+| [`plugins/`](./plugins/)    | 插件/微前端系统（MF、声明式扩展点、插件开发、全局通信门面、准入契约签名） | [plugins/README.md](./plugins/README.md)（含 [本轮变更索引：准入契约签名](./plugins/README.md#本轮变更索引2026-12-28-准入契约签名) 与 [全局通信统一门面](./plugins/README.md#本轮变更索引2026-12-26-全局通信统一门面)）、[plugins/准入契约签名.md](./plugins/准入契约签名.md)、[plugins/清单保存自动签名.md](./plugins/清单保存自动签名.md)、[plugins/iframe缓存失效优化.md](./plugins/iframe缓存失效优化.md)、[plugins/统一通信门面.md](./plugins/统一通信门面.md)、[plugins/通道总线治理.md](./plugins/通道总线治理.md)、[plugins/插件清单验签.md](./plugins/插件清单验签.md)、[plugins/注入签名.md](./plugins/注入签名.md)、[plugins/实验室通道桥接.md](./plugins/实验室通道桥接.md)、[plugins/桥接安全加固.md](./plugins/桥接安全加固.md)、[plugins/扩展点状态治理.md](./plugins/扩展点状态治理.md) |
 | [`mf-arch/`](./mf-arch/)    | 微前端架构实现与维护（原理、维护、API、落地与调用链，含主题与通道投递） | [mf-arch/README.md](./mf-arch/README.md) |
 | [`tauri/`](./tauri/)         | Tauri 桌面特性（窗口、菜单、全屏）      | [tauri/Tauri窗口缩放揭示.md](./tauri/Tauri窗口缩放揭示.md)                                                                 |
 | [`auth/`](./auth/)           | 认证登录（路由守卫、单端互踢、SecretInput）      | [auth/README.md](./auth/README.md)、[auth/JWT策略单例.md](./auth/JWT策略单例.md)、[auth/路由认证.md](./auth/路由认证.md)、[auth/登录单端互踢.md](./auth/登录单端互踢.md)  |
@@ -81,8 +81,11 @@
 | 生产 `/images/` 400                                               | [chat/对话上传生产访问.md](./chat/对话上传生产访问.md) + [ops/Nginx配置.md](./ops/Nginx配置.md)                                                    |
 | 本地上传落盘 / UPLOAD_ROOT                                        | [ops/上传存储路径.md](./ops/上传存储路径.md)                                                                                             |
 | 插件加载全报 `HTTP_ORIGIN_DENIED` / `api.http` 全被拒 / `//evil.com` 绕过 | [plugins/桥接安全加固.md](./plugins/桥接安全加固.md)（`scopedHttp` 白名单保留 `'/'` 相对路径特例 + `isRouteInSubtree` 段边界） |
-| 插件清单缺 `integrity` / `signature` 拒载 / 旧缓存绕过验签 / 入口包被替换 | [plugins/插件清单验签.md](./plugins/插件清单验签.md)（`sha384-` 摘要 + ECDSA P-256 验签 + 先验后建桥 + 缓存防线） |
-| 改完 `entry` 忘记重签 / 想一键注入 `integrity` 和 `signature` / 注入后每次全量重写 | [plugins/注入签名.md](./plugins/注入签名.md)（编辑器文本优先、最小 diff、ECDSA nonce 稳定性与 untrusted 例外） |
+| 插件清单缺 `integrity` / `signature` 拒载 / 旧缓存绕过验签 / 入口包被替换 | [plugins/插件清单验签.md](./plugins/插件清单验签.md)（`integrity-v1` 历史方案：`sha384-` 摘要 + ECDSA P-256 验签 + 先验后建桥 + 缓存防线；现行方案见下一行） |
+| 缺 `signatureScheme` / 改 `permissions` 或 `host.channels` 后全量 `SIGNATURE` 拒载 / 发布产物后要重签吗 | [plugins/准入契约签名.md](./plugins/准入契约签名.md)（`admission-v1` 契约白名单 + `stableStringify` + 纯本地验签 + 三方一致性门禁；发布产物无需重签，改授权字段必须重签） |
+| 保存清单后提示自动签名失败 / 「签准入契约」按钮去哪了 / 想看本次重签了哪些插件 | [plugins/清单保存自动签名.md](./plugins/清单保存自动签名.md)（保存即签 + `RegistryAutoSignError` 补签引导 + `changedIds` Toast + 缓存只认准入契约格式） |
+| untrusted iframe 发布新版后仍是旧页面 / 打开插件没内容 / 桌面端 HTML 强缓存 | [plugins/iframe缓存失效优化.md](./plugins/iframe缓存失效优化.md)（`version@iframeHtmlHash` + key 重挂重建桥接 + `withBust` 击穿缓存 + 跨域回退） |
+| 改完 `entry` 忘记重签 / 想一键注入 `integrity` 和 `signature` / 注入后每次全量重写 | [plugins/注入签名.md](./plugins/注入签名.md)（`integrity-v1` 历史按钮行为：编辑器文本优先、最小 diff、ECDSA nonce 稳定性与 untrusted 例外；现行按钮见 [plugins/清单保存自动签名.md](./plugins/清单保存自动签名.md)） |
 | 线上私钥放哪 / `PLUGIN_REGISTRY_PRIVATE_KEY_PATH` 怎么配 / `.signing` 会被静态服务读到 | [plugins/桥接安全加固.md](./plugins/桥接安全加固.md)（密钥移出静态根 + `dotfiles: 'deny'` + 中间件拒绝点开头文件名） |
 | 三个实验室子应用通信失效 / 点「回写主站」没反应 / 想新增实验室通道 | [plugins/实验室通道桥接.md](./plugins/实验室通道桥接.md)（`LAB_CHANNEL_BRIDGES` 三类规则 + `watch.echo` 回显 + router 安装入口） |
 | 插件越权读写通道 / `host.channels` 空集被全放开 / 权限事实来源分散 / 受限名被私有全名绕过 | [plugins/统一通信门面.md](./plugins/统一通信门面.md)（`FedBus` + 冻结 `CapabilitySnapshot` + `expandRestricted` 归一化） |
