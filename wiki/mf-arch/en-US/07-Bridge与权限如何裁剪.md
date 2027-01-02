@@ -1,5 +1,9 @@
 # Open the black box 3: how Bridge and permissions are trimmed
 
+> **Current implementation note (2026-12-29 declarative integration refactor)**: This chapter preserves the first-generation `createFederation` / hand-written Router / `globalThis` bus baseline for comparison. The current architecture authority is [17-声明式宿主接入重构](./17-声明式宿主接入重构.md) (`createFederationApp`, `<FederationApp>`, `<PointSlot>`, instance-scoped `FederationInstanceContext` and official presets); full code with line-by-line Chinese comments is in [声明式内核与自定义体系](../../plugins/声明式内核与自定义体系.md), [实例隔离与通信内核](../../plugins/实例隔离与通信内核.md), [声明式React绑定与预设](../../plugins/声明式React绑定与预设.md), [宿主声明式收口](../../plugins/宿主声明式收口.md), and [联邦CLI与最小宿主](../../plugins/联邦CLI与最小宿主.md). Where they conflict with this chapter, chapter 17 and the current source win.
+>
+> **Migration in this chapter**: trimming and freezing `api` by `permissions` is unchanged; gates and buses now live in the instance `FederationInstanceContext` (the host is always an isolated instance; the legacy `instanceScope` option is gone) and async callbacks bind their instance at registration. Also: `api.channel` now exposes `get/set/on/watch/off/request/handle`, and `api.registerExtension` / `api.callCommand` are provided by the host capability set and never trimmed by permissions.
+
 What a plugin receives is not the whole Host, but an `api` that has been trimmed by `permissions` and then deep-frozen. This chapter writes from “who calls `createHostBridge`, and when” through “which door each permission opens”, and how iframe / Vue reuse the same object.
 
 Related source:
@@ -7,7 +11,7 @@ Related source:
 - `packages/federation-kit/src/bridge/createHostBridge.ts`
 - `packages/federation-kit/src/host-api/deepFreeze.ts`
 - `packages/federation-kit/src/host-api/EventBus.ts`
-- `packages/federation-kit/src/react/PluginHostView.tsx` (`withLiveLocale` / `withLiveTheme`)
+- `packages/federation-kit/src/react/PluginView.tsx` (`withLiveLocale` / `withLiveTheme`)
 - `packages/federation-kit/src/bridge/createVueHostBridge.tsx`
 - `packages/federation-kit/src/bridge/attachIframeBridge.ts`
 - `apps/frontend/src/federation/runtime/index.ts` (`capabilities` / `buildModules`)
@@ -38,7 +42,7 @@ In `runLoad` (`createPluginRuntime.ts`) it happens at least twice:
 2. **Before activate**: create another one, write in the latest `capabilities` and the manifest `permissions`, then `mod.activate?.(bridge.api)`.
 3. **Untrusted plugin**: after `verifyPlugin` passes, go straight to `activated`, and also create a bridge; the other party’s JS does not enter the main site, and the iframe calls this `api` through RPC.
 
-`PluginHostView` does not call `createHostBridge` at render time; it only shallow-copies a `liveBridge` from the existing bridge.
+`PluginView` does not call `createHostBridge` at render time; it only shallow-copies a `liveBridge` from the existing bridge.
 
 The `navigate` passed by the caller comes from `PluginManager`’s `navigateImpl`; only the default uses `capabilities.navigate`. This repository’s `capabilities.navigate` is `window.location.assign(to)`, a full-page jump that does not go through React Router.
 
@@ -74,6 +78,23 @@ The kit defaults only fill in `getTheme` / `getLocale` / `navigate`. `toast`, `h
 
 Source: `createHostBridge.ts`
 
+```mermaid
+flowchart TB
+  Desc["Verified descriptor permissions / host"] --> Freeze["freezeCapabilities<br/>writes CapabilitySnapshot"]
+  Desc --> Allow["allow = new Set(permissions)"]
+  Caps["Host capabilities<br/>toast / http / speech / window ..."] --> Merge{"allow.has(permission)<br/>and capabilities provides it?"}
+  Allow --> Merge
+  Merge -->|Yes| Field["Attach api field<br/>ui / http / channel / modules ..."]
+  Merge -->|No| Skip["Do not attach"]
+  Base["Base fields<br/>theme / locale / event"] --> Api["api object"]
+  Field --> Api
+  Skip --> Api
+  Api --> FreezeApi["deepFreeze(api)"]
+  Freeze --> Guard["Runtime gate fallback<br/>allowsChannel / allowsTopic"]
+  FreezeApi --> Out["HostBridgeProps<br/>{ api, plugin }"]
+  Guard -. "reject over-privileged writes" .-> Out
+```
+
 ```ts
 export function createHostBridge(
 	d: PluginDescriptor,
@@ -84,7 +105,7 @@ export function createHostBridge(
 	const allow = new Set(d.permissions);
 	// First hang the base fields everyone has
 	const api: Record<string, unknown> = {
-		// Theme snapshot at creation; PluginHostView can later shallow-copy and hot-overwrite
+		// Theme snapshot at creation; PluginView can later shallow-copy and hot-overwrite
 		theme: capabilities.getTheme(),
 		locale: capabilities.getLocale(),
 		// Events are isolated by pluginId; a plugin will not hear another plugin’s emit
@@ -224,7 +245,7 @@ Prevents a plugin from doing `api.http = hacked` or changing `plugin.id`. Functi
 
 `theme` / `locale` in `createHostBridge` are a **creation snapshot**. When the user switches theme, the frozen object cannot be mutated.
 
-Before `PluginHostView` renders:
+Before `PluginView` renders:
 
 ```ts
 function withLiveLocale(
@@ -276,7 +297,7 @@ buildModules: (allow, plugin) => {
 			window.location.assign(`/chat/c/${id}`);
 		};
 	}
-	// Extension point: the plugin declared host.surface, and the surface is in the Host catalog
+	// Extension point: the plugin declared host.pointId, and the surface is in the Host catalog
 	if (allow.has('modules:point')) {
 		const pointId = plugin.host?.surface;
 		const spec = pointId ? getHostPoint(pointId) : null;
@@ -303,7 +324,7 @@ export function createPointApi(spec: HostPointSpec) {
 
 Key points:
 
-- A plugin only gets the one point that matches **its own surface**. `spec.id` in the `createPointApi` closure comes from the registry `host.surface`; the plugin cannot change this id at runtime.
+- A plugin only gets the one point that matches **its own surface**. `spec.id` in the `createPointApi` closure comes from the registry `host.pointId`; the plugin cannot change this id at runtime.
 - The second argument of `command` is required (pass `undefined` when there is no arg), to avoid a missing argument.
 - `runCommand` first checks whether the catalog declared that command name, then checks whether an implementation is already bound.
 - When the object is empty, `buildModules` returns `undefined`, and `api.modules` does not appear.
@@ -322,7 +343,7 @@ Extension-point sessions and slots are in [09](./09-扩展点从目录到上屏.
 | `http:plugin-api` | `capabilities.http` | `api.http` | No http |
 | `ui:speech` | `capabilities.speech` | `api.speech` | No speech |
 | `ui:window` | `capabilities.window` + first-party + valid popout | `api.window` | No standalone window |
-| `modules:point` | Catalog has `host.surface` | `api.modules.point` | No extension-point API |
+| `modules:point` | Catalog has `host.pointId` | `api.modules.point` | No extension-point API |
 | `modules:chat` | — | `api.modules.openThread` | None |
 
 Examples from the current manifest:
@@ -386,7 +407,7 @@ An untrusted plugin does not receive the `api` object. In `attachIframeBridge`, 
 | `ui.downloadBlob` | `api.ui.downloadBlob` | `UI_DENIED` |
 | `ui.pickLocalFiles` | `api.ui.pickLocalFiles` | `UI_DENIED` |
 | `event.onTopic` / `event.offTopic` | `api.event.onTopic` on the bridge; on success the Host pushes the envelope back to the iframe as `type: "topic"` | `EVENT_TOPIC_DENIED` if the bridge has no `onTopic`; `INVALID_TOPIC` if the topic name is empty |
-| `channel.on` / `channel.off` | `api.channel.on` on the bridge; on success the Host pushes the envelope back as `type: "channel"`, and replays an existing snapshot once | `CHANNEL_DENIED` if the bridge has no `channel`; `INVALID_CHANNEL` if the channel name is empty |
+| `channel.on` / `channel.off` | `api.channel.on(..., true, opts)` on the bridge; `ChannelBus` replay pushes the snapshot from the instance-bound callback as `type: "channel"` | `CHANNEL_DENIED` if the bridge has no `channel`; `INVALID_CHANNEL` if the channel name is empty |
 | `channel.set` / `channel.get` | `api.channel.set` / `get` | `CHANNEL_DENIED` if the bridge has no `channel` |
 | Other | Check `extraRpc` first | Otherwise `UNKNOWN_RPC` |
 
@@ -421,7 +442,7 @@ The spec only trusts the registry. When the plugin calls `api.window.open` at ru
 ensurePlugin
   → runLoad
       → createHostBridge (loading placeholder, writes first snapshot)
-      → verifyPlugin (before loadRemote; failure → fedBus.clearPlugin recycles gate)
+      → verifyPlugin (before loadRemote; failure → the bus recycles the placeholder gate)
       → createHostBridge (formal bridge, overwrites snapshot)
           → capabilityGate.set(id, freezeCapabilities(d))
           → allow = Set(permissions)
@@ -433,7 +454,7 @@ ensurePlugin
           → deepFreeze({ api, plugin })
       → registerRemote + loadRemoteApp (after bridge)
       → mod.activate(bridge.api)
-PluginHostView render
+PluginView render
   → withLiveLocale / withLiveTheme shallow copy
   → <RemoteComp api={liveBridge.api} plugin={...} />
 ```
@@ -445,7 +466,7 @@ PluginHostView render
 1. A plugin declared `http:plugin-api` but the Host did not pass `capabilities.http`; what is the result?
 2. Why does `downloadBlob` need the Host to inject `pluginId`?
 3. Where does the surface for `modules:point` come from? Can a plugin specify someone else’s surface?
-4. After the Bridge is frozen, how does `PluginHostView` update locale?
+4. After the Bridge is frozen, how does `PluginView` update locale?
 5. How many times is `createHostBridge` called in one successful load? In which states does each call happen?
 6. When an iframe calls `http.get`, does the permission check happen at the RPC layer, or by whether `api.http` exists?
 7. If the manifest has no `event:topic`, what is `api.event.onTopic`? Topic delivery is in [11](./11-宿主数据主题如何投递.md).

@@ -303,7 +303,7 @@ pnpm dev
 - 需要请求主站接口时，给清单加上 `http:plugin-api`，再用 `api.http.get/post`。
 - 需要在应用内跳到子路径时，加上 `nav:subtree`，并且目标地址必须以 `/atelier-react-lab` 开头。
 - 弹层、下拉如果 portal 到 `document.body`，宿主会尝试把它们收进插件作用域。仍建议弹层根节点留在插件树内，减少样式泄漏。
-- 要和主站按通道名交换当场载荷时，清单加上 `event:channel`，再调 `api.channel.on` / `set` / `get`。可信 React 的读写是同步的。接法见 [主子全局通道](./15-主子全局通道.md)。
+- 要和主站按通道名交换当场载荷时，清单加上 `event:channel` 和非空 `host.channels`，再调 `api.channel.on` / `set` / `get`。可信 React 的 `default` 收到 `{ api, plugin }`，不要从 `bridge` 上取通道。可信 React 的读写是同步的。接法见 [主子全局通道](./15-主子全局通道.md)。
 
 ## 9. 常见失败
 

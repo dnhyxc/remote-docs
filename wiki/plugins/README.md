@@ -2,6 +2,40 @@
 
 本域记录 Module Federation 动态插件、Host / Remote 桥接、声明式扩展点、插件注册与发布等实现。业务页面如何挂载扩展点见对应功能域专题；规划态方案仍放在 `ideas/`，不与已落地实现混写。
 
+## 本轮变更索引（2027-01-01 扩展点与清单机制下沉）
+
+工作区 `federation-v2` 完成两次「下沉」：**扩展点机制**——开槽校验、上下文裁剪、命令活查找、`modules.point` 五件套、槽位会话与命令回收下沉到 `packages/federation-kit/src/core/hostPointSession.ts`（复用 `core/extensionPoint.ts` 的 `createExtensionRegistry`），主仓 `apps/frontend/src/federation/extensions/` 只保留 `catalog.ts`（点/槽/上下文的纯声明）、`index.ts`（编成 `defineExtensionPoint` 定义）、`command.ts`（宿主启动期命令）、`usePointContext.ts`（薄封装 `publishPointContext`）；**清单机制**——清单拉取骨架、签名缓存回退、撞车判定、保存前校验、保存即签与上架 overlay 下沉到 `packages/federation-kit/src/registry/store.ts`（`createPluginRegistryStore`）与 `registry/clash.ts`（`findRegistryClash`），主仓 `apps/frontend/src/federation/registry/` 只保留 `index.ts`（注入地址、fetch、保存即签、偏好、文案与 `layoutParent`）、`cacheKey.ts`、`clash.ts`（稳定码映射 i18n 键）。CLI 模板 `packages/federation-cli/templates/host-app/src/federation/extensions/` 与 `registry/` 同步改接；本仓 `@/federation` 导出、插件 `api.modules.point` 五方法、缓存键、清单字段与插件中心交互保持不变。规划落地记录见 [../ideas/plugins/扩展点机制下沉.md](../ideas/plugins/扩展点机制下沉.md) 与 [../ideas/plugins/插件清单机制下沉.md](../ideas/plugins/插件清单机制下沉.md)，架构权威入口见 [../mf-arch/17-声明式宿主接入重构.md](../mf-arch/17-声明式宿主接入重构.md) 与 [../mf-arch/en-US/17-声明式宿主接入重构.md](../mf-arch/en-US/17-声明式宿主接入重构.md)。
+
+| 专题 | 一句话 |
+|------|--------|
+| [扩展点机制下沉.md](./扩展点机制下沉.md) | **本轮主文档**：`hostPointSession.ts` 的 `bindPointRegistry` / `attachHostPointSession` / `openPoint` / `closePoint` / `publishPointContext` / `readSlot` / `runCommand` / `createPointApi` / `attachPointModule` / `disposePointState`，`createExtensionRegistry` 状态机完整复用（`createFederationApp` 内部自动 `attachHostPointSession`），frontend `extensions/` 收为纯声明 + 业务命令 + 薄封装，CLI 模板改接，15 条会话快照 + 目录快照 + 命令错误码 |
+| [插件清单机制下沉.md](./插件清单机制下沉.md) | **本轮主文档**：`createPluginRegistryStore(io)` 的 8 项 IO 注入与 5 个返回函数、`readSignedRegistryCache` 签名缓存回退、保存前撞车与 `hostApiRange` 校验、保存即签错误名、上架 overlay；frontend `registry/` 只注入不实现，CLI 模板改接并修掉已漂移的判重，`registryStore.test.ts` 10 组测试 |
+
+> **历史快照提示**：[页面挂载Hook.md](./页面挂载Hook.md)、[声明式扩展点.md](./声明式扩展点.md) 里的页面挂载入口、`HostPoint` 皮肤与「点 / 槽 / 命令」概念仍可对照，但两文关于「机制在 `extensions/session.ts` 由本仓自写并只转发」「`modules.point` 靠宿主 `buildModules` 手写」的表述已被本轮取代；[扩展点状态治理.md](./扩展点状态治理.md)、[统一point模块桥.md](./统一point模块桥.md) 保留为旧 `PointState` / 旧 point 模块桥的历史实现。现行扩展点机制口径以 [扩展点机制下沉.md](./扩展点机制下沉.md) 与当前源码为准。清单方向同理：[插件注册表冲突检测.md](./插件注册表冲突检测.md)、[清单缓存去重.md](./清单缓存去重.md)、[插件清单验签.md](./插件清单验签.md) 记录的是旧 `clash.ts` 自写判定与旧缓存/验签方案，现行清单拉取、缓存回退、撞车与保存骨架以 [插件清单机制下沉.md](./插件清单机制下沉.md) 为准。
+
+## 本轮变更索引（2026-12-31 CLI 一键生成与示例通信演示）
+
+`@dnhyxc-ai/federation-cli` 从「`init` / `sign` / `types` / `emulator` 四命令」升级为完整 `create` 脚手架：一次生成宿主 + 5 个可信 MF Remote（React/Vue × 单页/多路由 + 类插件）+ 1 个不可信 iframe，共 7 个工程与 workspace 并行脚本；`buildDemoRegistry` 用开发私钥现签 6 条 `admission-v1` 描述符并自检，`pnpm dev:demo` 起 8 个进程（宿主 / 清单 / 6 子项目），宿主与每个子项目用各自专属通道演示 8 类主子通信。同一批次新增 `templates.ts` / `demoRegistry.ts` / `check.ts` 与 `initDevEnvironment`，原 `apps/federation-demo` 最小宿主已删除（由 `create` 生成的 `host-app` 模板取代）。姊妹稿：[../mf-arch/17-声明式宿主接入重构.md](../mf-arch/17-声明式宿主接入重构.md) 与 [../mf-arch/en-US/17-声明式宿主接入重构.md](../mf-arch/en-US/17-声明式宿主接入重构.md)、[../mf-arch/18-清单驱动通道桥与宿主种子.md](../mf-arch/18-清单驱动通道桥与宿主种子.md)。
+
+| 专题 | 一句话 |
+|------|--------|
+| [CLI模板与通信演示.md](./CLI模板与通信演示.md) | **本轮主文档**：`create` 生成的 `host-app` 模板结构与 6 个示例子项目矩阵、`scripts/dev-demo.mjs` 8 进程并行、8 类通信端到端（每工程专属通道、`commsProbe` 唯一观测台与日志契约、`userInfo` 宿主种子只读、`hostAppearance` 6 主题 × 8 强调色与 iframe appearance、`channelMirror`、`windowSync`、`writeNotify`、`HostPlugin` / `FederationPlugin` 类插件、Vue `createVueHostBridge` 挂载契约、多路由 URL 子树、`connectIframeHost` 握手）、`@/federation` 门面单向依赖防 TDZ |
+| [联邦CLI与最小宿主.md](./联邦CLI与最小宿主.md) | **本轮更新**：§7 新增 `create` / `templates` / `demoRegistry` / `check` / `initDevEnvironment` 对照表、流程图、逐行注释完整实现与验收；旧四命令章节保留并标注 `apps/federation-demo` 已删除、`init` 模板已改新 API |
+
+## 本轮变更索引（2026-12-29 声明式接入重构）
+
+工作区 `federation-v2` 的声明式微前端重构已落地；**2027-01-01 已对齐现行形态**：宿主入口收口到 `createFederationApp` + `<FederationAppProvider>` + `<PointSlot>` + `<PluginView>` / `<PluginRenderer>`，kit 收敛为单一根入口 `.`（`core` / `react` / `preset` 子路径仅剩兼容别名），通信统一为 `channels` / `topics` 门面（模块级调用自动进当前宿主实例），插件生命周期统一 `activate(api)` / `deactivate()`（`setup(api)` 已删除），扩展点与清单机制下沉 kit（主仓 `extensions/` 只剩 `catalog.ts` / `index.ts` / `command.ts` / `usePointContext.ts`，`registry/index.ts` 只注入 IO），状态从 `globalThis` 收归实例级 `FederationInstanceContext`，`points/` + `labs/` 收口到 `extensions/`，`federation-cli create` 默认生成 7 工程 workspace（`apps/federation-demo` 已删除）。一功能一文件，各专题含改动前/后对照、Mermaid 图、完整实现代码与逐行中文注释；机制下沉另见 [扩展点机制下沉.md](./扩展点机制下沉.md)、[插件清单机制下沉.md](./插件清单机制下沉.md)、[CLI模板与通信演示.md](./CLI模板与通信演示.md)；架构权威入口见 [../mf-arch/17-声明式宿主接入重构.md](../mf-arch/17-声明式宿主接入重构.md) 与英文姊妹稿 [../mf-arch/en-US/17-声明式宿主接入重构.md](../mf-arch/en-US/17-声明式宿主接入重构.md)，规划与候选方案比对见 [../ideas/plugins/微前端声明式接入重构.md](../ideas/plugins/微前端声明式接入重构.md)。
+
+| 专题 | 一句话（均为 2027-01-01 已对齐现行形态） |
+|------|--------|
+| [声明式内核与自定义体系.md](./声明式内核与自定义体系.md) | `createFederationApp` / `assembleKernelOptions`、`Customizable<T>` 裁决优先级、实例级 `createExtensionRegistry`；kit 单入口 `.` + `src/index.ts` 白名单导出（旧 `core`/`react`/`preset` 子路径仅兼容别名，§8 为现行更新） |
+| [实例隔离与通信内核.md](./实例隔离与通信内核.md) | `FederationInstanceContext`、门闩与四条总线实例隔离、`channels` / `topics` 门面与 `registerLiveInstance`、`activate(api)` / `deactivate()`（`setup(api)` 已删除）、`registry/store.ts` 下沉、`styleIsolation.enabled` |
+| [声明式React绑定与预设.md](./声明式React绑定与预设.md) | `<FederationAppProvider>` 受控 Router、`<PointSlot>`、`<PluginView>` / `<PluginRenderer>` 与 `untrusted` iframe 沙箱红线、`presetReact`/`presetTauri`/`presetShadcn`（`defineHostApp` 已删除） |
+| [宿主声明式收口.md](./宿主声明式收口.md) | `apps/frontend` 从 `createFederation` + `points/` + `labs/` 收口到 `createFederationApp` + `extensions/`（现存 4 文件）+ `<FederationAppProvider>`，`hostChannel`/`listenPluginChannels`/`extensions/session.ts` 已删除，切号/登出统一到 `switchAccount`/`dispose`/`reset` |
+| [联邦CLI与最小宿主.md](./联邦CLI与最小宿主.md) | `federation-cli create/init/check/sign/types/emulator`、`admission-v1` 开发密钥隔离与现签清单；2026-12-31 已升级为完整 `create` 脚手架（原 `apps/federation-demo` 由 `create` 宿主模板取代），模板与通信演示见上表 [CLI模板与通信演示.md](./CLI模板与通信演示.md) |
+
+> **历史快照提示**：下表中的 [页面挂载Hook.md](./页面挂载Hook.md)、[声明式扩展点.md](./声明式扩展点.md)、[页面挂载迁移](../ebook/阅读页挂载迁移.md)、[实验室通道桥接.md](./实验室通道桥接.md)、[扩展点状态治理.md](./扩展点状态治理.md)、[清单缓存去重.md](./清单缓存去重.md)、[联邦工具迁移.md](./联邦工具迁移.md)、[宿主插件集成指南.md](./宿主插件集成指南.md)、[动态插件系统.md](./动态插件系统.md) 记录旧 `createFederation` / `points/` / `labs/` / `globalThis` 实现；现行口径以本轮五篇归档、[../mf-arch/17-声明式宿主接入重构.md](../mf-arch/17-声明式宿主接入重构.md) 以及 2027-01-01 的 [扩展点机制下沉.md](./扩展点机制下沉.md)、[插件清单机制下沉.md](./插件清单机制下沉.md) 为准（原五篇中 `extensions/` 机制文件与 `registry/` 骨架的描述已随两次下沉收薄）。`admission-v1` 验签契约不变，仅本地签名入口新增 CLI。
+
 ## 本轮变更索引（2026-12-28 准入契约签名）
 
 一功能一文件，各专题含改动前/后完整符号、100% 逐行中文注释与 Mermaid 图；设计问答实录在主仓 `apps/frontend/src/federation/wiki/admission.md`，架构/开发手册见 [../mf-arch/16-准入契约签名运行过程与工作原理.md](../mf-arch/16-准入契约签名运行过程与工作原理.md)、[../plugin-app-dev/17-准入契约签名运行过程与工作原理.md](../plugin-app-dev/17-准入契约签名运行过程与工作原理.md)，规划落地记录见 [../ideas/plugins/插件准入契约签名.md](../ideas/plugins/插件准入契约签名.md)。
@@ -34,14 +68,14 @@
 
 | 文档 | 说明 |
 |------|------|
-| [页面挂载Hook.md](./页面挂载Hook.md) | **现行挂载主文档（2026-12-24）**：`useHostPointPage` 把上下文发布、panel 预加载、命令绑定、页面槽关闭与四套节点组装收口到一处；配套 `hostPointPage.ts`、`useHostPointPage.smoke.ts`、`catalog.ts` 的 `trigger: 'icons'`、`HostPoint` labeled 样式分流。各业务页迁移见 [../ebook/阅读页挂载迁移.md](../ebook/阅读页挂载迁移.md)、[../english/英语页挂载迁移.md](../english/英语页挂载迁移.md)、[../knowledge/知识库挂载迁移.md](../knowledge/知识库挂载迁移.md) |
+| [页面挂载Hook.md](./页面挂载Hook.md) | **挂载入口历史快照（2026-12-24，页面 API 仍沿用）**：`useHostPointPage` 把上下文发布、panel 预加载、命令绑定、页面槽关闭与四套节点组装收口到一处；机制已下沉 kit，**现行机制口径以 [扩展点机制下沉.md](./扩展点机制下沉.md) 为准**（开槽校验、上下文裁剪、命令活查找在 `hostPointSession.ts`，本仓不再有 `extensions/session.ts`）。各业务页迁移见 [../ebook/阅读页挂载迁移.md](../ebook/阅读页挂载迁移.md)、[../english/英语页挂载迁移.md](../english/英语页挂载迁移.md)、[../knowledge/知识库挂载迁移.md](../knowledge/知识库挂载迁移.md) |
 | [../mf-arch/](../mf-arch/README.md) | **按源码复刻与维护**：01–04 全景/维护/API/落地；05–12 按调用链拆开冷启动、上屏、Bridge、样式隔离、扩展点、Vue 与 iframe、主题投递、通道投递 |
-| [声明式扩展点.md](./声明式扩展点.md) | **当前扩展点主文档**：四种角色编译成槽、`stacks` 叠放、槽位会话、`HostPoint`、`command.ts` 与页面绑定的命令，以及 `modules:point` |
-| [统一point模块桥.md](./统一point模块桥.md) | **Remote 当前桥接契约**：统一 `PointModule` 五方法、页面上下文与槽位载荷、单词及电子书信号和命令，以及 `previewPoint` / `ebookPoint`；破坏性替换旧 `vocabDetail`、`vocabDetailImport`、`ebook` 专属模块。对应 `dnhyxc-ai-plugins` 未提交工作区：`point.ts`、三个单词插件、三个电子书插件、`routes.tsx`、`iframeHostClient.ts` |
+| [声明式扩展点.md](./声明式扩展点.md) | **扩展点目录与 `HostPoint` 历史基线（2026-12-24）**：四种角色编译成槽、`stacks` 叠放、槽位会话、`HostPoint` 与 `modules:point` 概念；目录已收成纯声明且与角色编译口径不同，**现行目录与机制以 [扩展点机制下沉.md](./扩展点机制下沉.md) 与当前 `extensions/` 源码为准** |
+| [统一point模块桥.md](./统一point模块桥.md) | **Remote 桥接契约**：统一 `PointModule` 五方法、页面上下文与槽位载荷、单词及电子书信号和命令，以及 `previewPoint` / `ebookPoint`；插件侧契约本身未变，宿主实现已下沉 kit，见 [扩展点机制下沉.md](./扩展点机制下沉.md)。对应 `dnhyxc-ai-plugins` 未提交工作区：`point.ts`、三个单词插件、三个电子书插件、`routes.tsx`、`iframeHostClient.ts` |
 | [../ui/下拉菜单键盘高亮.md](../ui/下拉菜单键盘高亮.md) | 插件仓 `DropdownMenuItem`：`data-[highlighted]` → `data-highlighted`，修好键盘高亮 |
 | [阅读页分栏槽.md](./阅读页分栏槽.md) | **首版主文档（2026-12-23 第一轮，历史快照）**：`ebook.read` 新增通用 `panel` 槽——目录编译 `kind: 'panel'`、`HostPoint` 直挂右栏、按槽 `ensurePlugin`、`panelOpen` 订阅与右栏互斥、`access.md` 与注册表文案。**互斥逻辑已被 [分栏笔记让位.md](./分栏笔记让位.md) 取代**，本篇保留首版前后对比作对照 |
 | [分栏笔记让位.md](./分栏笔记让位.md) | **现行主文档（2026-12-23 第二轮）**：`panel` 会话常驻、`notesConcealed` 只隐藏不卸载；`HostPoint` 增 `concealed`/`onReveal`、`useLayoutEffect` 上升沿收同栏、`revealNotes` 重显、删除 6 处 `closePoint` 与 `sidePanelSlotKey` |
-| [清单缓存去重.md](./清单缓存去重.md) | **本轮修复**：`writeRegistryCache` 内容相同即 return（不写不通知）、前端 `writeCache` 委托 kit、`loadPanelPlugins` 跳过 `activated` 并在订阅前首跑，断开 `ensurePlugin` → 拉清单 → 通知的请求环 |
+| [清单缓存去重.md](./清单缓存去重.md) | **历史修复**：`writeRegistryCache` 内容相同即 return（不写不通知）、前端 `writeCache` 委托 kit、`loadPanelPlugins` 跳过 `activated` 并首跑，断开请求环；该行为现由 kit 清单工厂直接复用，现行口径见 [插件清单机制下沉.md](./插件清单机制下沉.md) |
 | [../english/生词页插件化.md](../english/生词页插件化.md) | **本轮关联**：生词列表页从宿主内置改为区域插件，按 `routePath` 查找；见 [../app/文档站新址.md](../app/文档站新址.md) 了解同轮文档站入口 |
 | [阅读页扩展点.md](./阅读页扩展点.md) | **EPUB 阅读页接入基线**：`ebook.read` 由 `HostPoint` 画顶栏、图标和抽屉；`navigateToCfi`、`openThought` 绑在阅读页，`closeIdeasList` 在启动时绑定。现行 `panel` 槽见 [阅读页分栏槽.md](./阅读页分栏槽.md)，现行右栏共存见 [分栏笔记让位.md](./分栏笔记让位.md) |
 | [单词详解插件接入.md](./单词详解插件接入.md) | 单词详解、详解列表、手动导入三个 Remote 的注册、预览、导航与发布；当前宿主 API 以 `api.modules.point` 为准 |
@@ -58,7 +92,7 @@
 | [布局整页插件.md](./布局整页插件.md) | **英语学习壳内整页插件**：`layout` 子路由、`areaMenu` 侧栏卡片、`ui:speech`；语句收集已迁出宿主专用页 |
 | [模块联邦实现指南.md](./模块联邦实现指南.md) | Module Federation 清单、运行时加载、共享依赖与插件描述符的整体实现 |
 | [插件注册宿主API.md](./插件注册宿主API.md) | Registry 的 `hostApi` / `hostApiRange` 校验与兼容规则 |
-| [插件注册表冲突检测.md](./插件注册表冲突检测.md) | **注册表冲突检测（2026-12-15）**：`findRegistryClash` 检测 id 重复/路由路径重复/popout.label 重复/remoteName 对应不同 entry；编辑器实时检测+底部提示+禁用保存/上传；`acceptPopout` 拆出为 `popoutSpec.ts`；字段帮助面板大扩充+唯一标记（含全部实现代码逐行注释） |
+| [插件注册表冲突检测.md](./插件注册表冲突检测.md) | **注册表冲突检测历史实现（2026-12-15）**：本仓 `clash.ts` 判定 id 重复/路由路径重复/popout.label 重复/remoteName 对应不同 entry；判定规则已下沉 kit，现行口径见 [插件清单机制下沉.md](./插件清单机制下沉.md) |
 | [动态插件系统.md](./动态插件系统.md) | 动态插件系统早期完整实现与演进基线 |
 | [插件核心重构.md](./插件核心重构.md) | runtime、bridge、types、mf 等核心模块的分层职责 |
 | [联邦工具迁移.md](./联邦工具迁移.md) | `@dnhyxc-ai/federation-kit` 与主站薄适配层的职责边界 |

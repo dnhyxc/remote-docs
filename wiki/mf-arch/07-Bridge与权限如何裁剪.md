@@ -1,5 +1,9 @@
 # 打开黑盒③：Bridge 与权限如何裁剪
 
+> **现行实现提示（2026-12-29 声明式接入重构）**：本章保留首版 `createFederation` / 手写 Router / `globalThis` 总线基线作对照；现行架构权威入口为 [17-声明式宿主接入重构](./17-声明式宿主接入重构.md)（`createFederationApp` 17 组分组字段、`<FederationAppProvider>`、`<PointSlot>`、实例级 `FederationInstanceContext` 与官方 preset），完整实现代码与逐行中文注释见 [声明式内核与自定义体系](../plugins/声明式内核与自定义体系.md)、[实例隔离与通信内核](../plugins/实例隔离与通信内核.md)、[声明式React绑定与预设](../plugins/声明式React绑定与预设.md)、[宿主声明式收口](../plugins/宿主声明式收口.md)、[联邦CLI与最小宿主](../plugins/联邦CLI与最小宿主.md)。凡与本章冲突，以 17 与当前源码为准。
+>
+> **本章迁移点**：按 `permissions` 冻结 `api` 的裁剪规则不变；门闩与总线已迁到实例 `FederationInstanceContext`（宿主恒为独立实例，旧 `instanceScope` 选项已删除），异步回调在注册时绑定实例。另：`api.channel` 现含 `get/set/on/watch/off/request/handle` 七个方法，`api.registerExtension` / `api.callCommand` 由宿主能力集恒定提供、不受 permissions 裁剪。
+
 插件拿到的不是整个 Host，而是一份按 `permissions` 裁过、再深度冻结的 `api`。本文从「谁在何时调用 `createHostBridge`」写到「每个权限打开哪一扇门」，以及 iframe / Vue 如何复用同一份对象。
 
 相关源码：
@@ -7,7 +11,7 @@
 - `packages/federation-kit/src/bridge/createHostBridge.ts`
 - `packages/federation-kit/src/host-api/deepFreeze.ts`
 - `packages/federation-kit/src/host-api/EventBus.ts`
-- `packages/federation-kit/src/react/PluginHostView.tsx`（`withLiveLocale` / `withLiveTheme`）
+- `packages/federation-kit/src/react/PluginView.tsx`、`PluginViewInner.tsx`（`withLiveLocale` / `withLiveTheme`；原 `PluginHostView`）
 - `packages/federation-kit/src/bridge/createVueHostBridge.tsx`
 - `packages/federation-kit/src/bridge/attachIframeBridge.ts`
 - `apps/frontend/src/federation/runtime/index.ts`（`capabilities` / `buildModules`）
@@ -38,7 +42,7 @@
 2. **activate 之前**：再造一份，把最新 `capabilities` 和清单里的 `permissions` 写进去，然后 `mod.activate?.(bridge.api)`。
 3. **不可信插件**：`verifyPlugin` 通过后直接 `activated`，同样造一份 bridge；对方 JS 不进主站，iframe 通过 RPC 调这份 `api`。
 
-`PluginHostView` 渲染时不再调用 `createHostBridge`，只在已有 bridge 上浅拷贝出 `liveBridge`。
+`<PluginView>` 渲染时不再调用 `createHostBridge`，只在已有 bridge 上浅拷贝出 `liveBridge`。
 
 调用方传入的 `navigate` 来自 `PluginManager` 的 `navigateImpl`，缺省才用 `capabilities.navigate`。本仓 `capabilities.navigate` 是 `window.location.assign(to)`，整页跳转，不走 React Router。
 
@@ -74,6 +78,23 @@ kit 默认只补 `getTheme` / `getLocale` / `navigate`。`toast`、`http` 等缺
 
 来源：`createHostBridge.ts`
 
+```mermaid
+flowchart TB
+  Desc["已验证描述符 permissions / host"] --> Freeze["freezeCapabilities<br/>写入 CapabilitySnapshot"]
+  Desc --> Allow["allow = new Set(permissions)"]
+  Caps["宿主 capabilities<br/>toast / http / speech / window ..."] --> Merge{"allow.has(权限)<br/>且 capabilities 有实现?"}
+  Allow --> Merge
+  Merge -->|是| Field["挂对应 api 字段<br/>ui / http / channel / modules ..."]
+  Merge -->|否| Skip["不挂该字段"]
+  Base["基础字段<br/>theme / locale / event"] --> Api["api 对象"]
+  Field --> Api
+  Skip --> Api
+  Api --> FreezeApi["deepFreeze(api)"]
+  Freeze --> Guard["运行期门闩兜底<br/>allowsChannel / allowsTopic"]
+  FreezeApi --> Out["HostBridgeProps<br/>{ api, plugin }"]
+  Guard -. "越权写入拒绝" .-> Out
+```
+
 ```ts
 export function createHostBridge(
 	d: PluginDescriptor,
@@ -84,7 +105,7 @@ export function createHostBridge(
 	const allow = new Set(d.permissions);
 	// 先挂人人都有的基础字段
 	const api: Record<string, unknown> = {
-		// 创建时主题快照；PluginHostView 可再浅拷贝热覆写
+		// 创建时主题快照；PluginView 可再浅拷贝热覆写
 		theme: capabilities.getTheme(),
 		locale: capabilities.getLocale(),
 		// 事件按 pluginId 隔离，不会听到别的插件的 emit
@@ -225,7 +246,7 @@ export function deepFreeze<T>(value: T): T {
 
 `createHostBridge` 里的 `theme` / `locale` 是**创建快照**。用户切主题时，不能改冻结对象。
 
-`PluginHostView` 渲染前：
+`<PluginView>` 渲染前：
 
 ```ts
 function withLiveLocale(
@@ -274,11 +295,11 @@ buildModules: (allow, plugin, navigate) => {
 	if (allow.has('modules:chat')) {
 		modules.openThread = (id: unknown) => {
 			if (typeof id !== 'string') throw new Error('INVALID_THREAD_ID');
-			// 走宿主路由守卫（mf.setNavigate 注入），不再整页 location.assign
+			// 走宿主路由守卫（createFederationRouter 受控注入 navigate），不再整页 location.assign
 			navigate(`/chat/c/${id}`);
 		};
 	}
-	// 扩展点：插件声明了 host.surface，且 surface 在 Host 目录里
+	// 扩展点：插件声明了 host.pointId，且 pointId 在 Host 目录里
 	if (allow.has('modules:point')) {
 		const pointId = plugin.host?.surface;
 		const spec = pointId ? getHostPoint(pointId) : null;
@@ -305,7 +326,7 @@ export function createPointApi(spec: HostPointSpec) {
 
 要点：
 
-- 一个插件只拿到**自己 surface** 对应的那一个点。`createPointApi` 闭包里的 `spec.id` 来自注册表 `host.surface`，插件运行时改不了这个 id。
+- 一个插件只拿到**自己 pointId** 对应的那一个点。`createPointApi` 闭包里的 `spec.id` 来自注册表 `host.pointId`，插件运行时改不了这个 id。
 - `command` 第二个参数必传（无参传 `undefined`），避免漏参。
 - `runCommand` 先查目录是否声明该命令名，再查是否已 bind 实现。
 - 空对象时 `buildModules` 返回 `undefined`，`api.modules` 不出现。
@@ -324,7 +345,7 @@ export function createPointApi(spec: HostPointSpec) {
 | `http:plugin-api` | `capabilities.http` | `api.http` | 无 http |
 | `ui:speech` | `capabilities.speech` | `api.speech` | 无朗读 |
 | `ui:window` | `capabilities.window` + first-party + 合法 popout | `api.window` | 无独立窗 |
-| `modules:point` | 目录有 `host.surface` | `api.modules.point` | 无扩展点 API |
+| `modules:point` | 目录有 `host.pointId` | `api.modules.point` | 无扩展点 API |
 | `modules:chat` | — | `api.modules.openThread` | 无 |
 
 当前清单举例：
@@ -388,7 +409,7 @@ api.event.on('locale', (next) => { /* 换文案 */ });
 | `ui.downloadBlob` | `api.ui.downloadBlob` | `UI_DENIED` |
 | `ui.pickLocalFiles` | `api.ui.pickLocalFiles` | `UI_DENIED` |
 | `event.onTopic` / `event.offTopic` | 桥上的 `api.event.onTopic`；成功后宿主用 `type: "topic"` 把信封推回 iframe | 桥上没有 `onTopic` 时 `EVENT_TOPIC_DENIED`；主题名为空时 `INVALID_TOPIC` |
-| `channel.on` / `channel.off` | 桥上的 `api.channel.on`；成功后宿主用 `type: "channel"` 把信封推回 iframe，已有快照则立刻补推 | 桥上没有 `channel` 时 `CHANNEL_DENIED`；通道名为空时 `INVALID_CHANNEL` |
+| `channel.on` / `channel.off` | 桥上的 `api.channel.on(..., true, opts)`；由 `ChannelBus` replay 在实例绑定回调里回放快照并用 `type: "channel"` 推回 iframe | 桥上没有 `channel` 时 `CHANNEL_DENIED`；通道名为空时 `INVALID_CHANNEL` |
 | `channel.set` / `channel.get` | `api.channel.set` / `get` | 桥上没有 `channel` 时 `CHANNEL_DENIED` |
 | 其它 | 先查 `extraRpc` | 否则 `UNKNOWN_RPC` |
 
@@ -424,7 +445,7 @@ ensurePlugin
   → runLoad
       → createHostBridge（loading 占位）
       → createHostBridge（loading placeholder，先写一份快照）
-      → verifyPlugin（在 loadRemoteApp 之前；失败即 fedBus.clearPlugin 回收门闩）
+      → verifyPlugin（在 loadRemoteApp 之前；失败即总线回收占位门闩）
       → createHostBridge（正式桥，覆盖快照）
           → capabilityGate.set(id, freezeCapabilities(d))
           → allow = Set(permissions)
@@ -436,7 +457,7 @@ ensurePlugin
           → deepFreeze({ api, plugin })
       → registerRemote + loadRemoteApp（建桥之后）
       → mod.activate(bridge.api)
-PluginHostView 渲染
+PluginView 渲染
   → withLiveLocale / withLiveTheme 浅拷贝
   → <RemoteComp api={liveBridge.api} plugin={...} />
 ```
@@ -448,7 +469,7 @@ PluginHostView 渲染
 1. 插件声明了 `http:plugin-api` 但 Host 没传 `capabilities.http`，结果是什么？
 2. 为什么 `downloadBlob` 要 Host 注入 `pluginId`？
 3. `modules:point` 的 surface 从哪来？插件能指定别人的 surface 吗？
-4. Bridge 冻结后，`PluginHostView` 如何更新 locale？
+4. Bridge 冻结后，`<PluginView>` 如何更新 locale？
 5. `createHostBridge` 在一次成功加载里会被调用几次？各发生在什么状态？
 6. iframe 调 `http.get` 时，权限检查发生在 RPC 层还是 `api.http` 是否存在？
 7. 清单没有 `event:topic` 时，`api.event.onTopic` 是什么？主题投递见 [11](./11-宿主数据主题如何投递.md)。

@@ -1,12 +1,16 @@
 # 打开黑盒④：样式隔离与 Portal 如何生效
 
+> **现行实现提示（2026-12-29 声明式接入重构）**：本章保留首版 `createFederation` / 手写 Router / `globalThis` 总线基线作对照；现行架构权威入口为 [17-声明式宿主接入重构](./17-声明式宿主接入重构.md)（`createFederationApp` 17 组分组字段、`<FederationAppProvider>`、`<PointSlot>`、实例级 `FederationInstanceContext` 与官方 preset），完整实现代码与逐行中文注释见 [声明式内核与自定义体系](../plugins/声明式内核与自定义体系.md)、[实例隔离与通信内核](../plugins/实例隔离与通信内核.md)、[声明式React绑定与预设](../plugins/声明式React绑定与预设.md)、[宿主声明式收口](../plugins/宿主声明式收口.md)、[联邦CLI与最小宿主](../plugins/联邦CLI与最小宿主.md)。凡与本章冲突，以 17 与当前源码为准。
+>
+> **本章迁移点**：捕获窗、认领、选择器改写与 Portal 收编机制不变；新增 `styleIsolation.enabled` / `isStyleIsolationDisabled()` 总开关，关闭时 `attachPluginStyleIsolation` 短路。
+
 插件 CSS 和 Host 共用一个 `document`。若不隔离，Remote 的 `body { height: 100% }` 会压垮主站 Toast；弹层挂到 `document.body` 后也吃不到插件选择器。本文从「一条 CSS 如何被改写」写到「一个弹层节点如何被收进插件容器」。
 
 相关源码：
 
 - `packages/federation-kit/src/style-isolation/`（整包）
 - `packages/federation-kit/src/runtime/createPluginRuntime.ts`（`loadRemote` 外包捕获窗）
-- `packages/federation-kit/src/react/PluginHostView.tsx`（挂载期长窗 + DOM 打标）
+- `packages/federation-kit/src/react/PluginView.tsx`、`PluginViewInner.tsx`（挂载期长窗 + DOM 打标；原 `PluginHostView`）
 - `apps/frontend/src/federation/host/HostPoint.tsx`（抽屉认领 Portal）
 
 ---
@@ -57,7 +61,7 @@ export function styleRealmKey(
 scopeSelector(realm) → `[data-mf-style-realm="${escaped}"]`
 ```
 
-`PluginHostView` 给可信插件根节点打三个属性：
+`<PluginView>` 给可信插件根节点打三个属性：
 
 ```tsx
 <div
@@ -126,7 +130,7 @@ try {
 
 ### 2.3 组件挂着时（长窗）
 
-`PluginHostView` 的 `useLayoutEffect`：
+`<PluginView>` 的 `useLayoutEffect`：
 
 ```ts
 return attachPluginStyleIsolation(pluginId, entry, loaded?.meta.remoteName);
@@ -349,6 +353,26 @@ claimPluginPortalTarget(plugin.id, styleRealmKey(...));
 
 ## 7. 两层合在一起的时序
 
+```mermaid
+sequenceDiagram
+  autonumber
+  participant Ensure as ensurePlugin / loadRemote
+  participant Capture as 样式捕获短窗
+  participant Head as document.head 劫持
+  participant View as PluginView 挂载
+  participant Portal as portal 收编
+
+  Ensure->>Capture: beginPluginStyleCapture(claimUnmarked=true)
+  Capture->>Head: head.appendChild 被劫持
+  Head->>Head: 新 style/link → looksLikeRemoteStyle → transpile<br/>加 mf-iso 标记与 realm 前缀
+  Ensure->>Capture: endCapture()
+  Ensure->>View: 渲染 Remote
+  View->>View: 根节点打 data-mf-plugin / data-mf-style-realm
+  View->>Portal: attachPluginStyleIsolation(长窗 claimUnmarked=false)
+  View->>Portal: Remote createPortal(body) → 改挂 portal-scope 并打 realm
+  Note over View,Portal: 宿主抽屉打开时 claimPluginPortalTarget 认领浮层容器
+```
+
 ```text
 ensurePlugin → loadRemote
   ├─ beginPluginStyleCapture（短窗，claimUnmarked=true）
@@ -357,7 +381,7 @@ ensurePlugin → loadRemote
   │    insertRule → transpileStyleRule
   └─ endCapture
 
-PluginHostView 挂载
+PluginView 挂载
   ├─ 根节点 data-mf-plugin / data-mf-style-realm / data-plugin-root
   ├─ attachPluginStyleIsolation（长窗 claimUnmarked=false + portal bridge）
   └─ Remote 渲染；若 createPortal(body) → 被改挂到 portal-scope，并打 realm

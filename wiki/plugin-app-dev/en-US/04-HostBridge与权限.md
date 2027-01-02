@@ -15,7 +15,27 @@ type HostBridgeProps = {
 
 `plugin` is read-only and has only these three fields. `api` is frozen after creation. Capabilities not listed in `permissions` do not appear on `api`; check that they exist before calling.
 
+A trusted React `default` component receives this `{ api, plugin }` object. The host spreads it with `<Comp {...bridge} />` and does not pass a prop named `bridge`. The channel lives on `api.channel`. Writing `bridge?.api?.channel` leaves `bridge` as `undefined`, and optional chaining silently skips the write. Vue and iframe plugins read the channel from `bridge`.
+
 A Vue plugin receives the same `bridge`; you hand it to the root component in `mount(el, bridge)`. The host may still later change `theme` / `locale` on `bridge.api`, so the Vue side should make `bridge` `reactive`.
+
+**How permissions shape `api`**:
+
+```mermaid
+flowchart TB
+    REG["Signed plugin manifest<br/>permissions / host.channels / host.topics / host.pointId / trust"] --> VER["verifyPlugin passes<br/>bridge built from the same verified descriptor"]
+    VER --> FREEZE["freezeCapabilities → CapabilitySnapshot<br/>frozen default-deny whitelist"]
+    HOSTCFG["Host createFederationApp<br/>channels.restricted / httpAllowedOrigins"] --> GATE
+    FREEZE --> GATE["CapabilityGate.dispatch<br/>decides every call per plugin id"]
+    FREEZE --> BRIDGE["createHostBridge trims api by permissions"]
+    BRIDGE --> API["Frozen api"]
+    API --> ALWAYS["Always present: theme / locale / event"]
+    API --> CHAN["api.channel<br/>needs event:channel + non-empty host.channels"]
+    API --> TOPIC["api.event.onTopic / offTopic<br/>needs event:topic + non-empty host.topics"]
+    API --> PNT["api.modules.point<br/>needs modules:point + registered host.pointId"]
+    API --> WIN["api.window<br/>needs ui:window + first-party + valid popout"]
+    API --> OTHER["api.ui / http / navigate / speech / modules.openThread<br/>appear per permission, otherwise undefined"]
+```
 
 ## Fields that are always present
 
@@ -194,10 +214,10 @@ const files = await api.ui.pickLocalFiles({
 api.navigate('/atelier-react-lab/detail');
 ```
 
-- `to` must be a string, and `to.startsWith(plugin.routePath)` must be true.
+- `to` must be a string that passes `isRouteInSubtree(to, plugin.routePath)`, a **segment-boundary check**: `to` equals `routePath` or starts with `${routePath}/`, with `..` and backslashes rejected. `/plugin` does not allow `/plugin-evil`.
 - Out of range throws `NAV_OUT_OF_SCOPE: <to>`.
-- The current host implementation is `window.location.assign(to)`, which navigates the whole page to that address.
-- A query string may be written after `routePath`, for example `/english-learning/atelier-phrases?view=list`, because the prefix check uses `startsWith(routePath)`.
+- Navigation goes through the host-injected `mf.setNavigate`. In this repo `<FederationAppProvider>` injects `router.navigate` after creating the controlled Router, so plugin navigation obeys the React Router guards; only before injection does it fall back to `capabilities.navigate` (`window.location.assign`).
+- A query string may be written after `routePath`, for example `/english-learning/atelier-phrases?view=list`; `isRouteInSubtree` strips `?` and `#` before comparing segments.
 
 If a layout plugin uses a query string to switch an internal view, it should go through `api.navigate` so the host top bar and layout state can keep up.
 
@@ -276,11 +296,11 @@ api.modules.openThread(threadId);
 ```
 
 - `threadId` must be a string; otherwise `INVALID_THREAD_ID` is thrown.
-- The current host navigates the whole page to `/chat/c/<threadId>`.
+- The host calls the injected `navigate('/chat/c/<threadId>')`. In this repo `mf.setNavigate` routes it through React Router guards rather than a full-page reload.
 
 ## Permission `modules:point` → `api.modules.point`
 
-Also requires that `host.surface` can be found in the host extension-point catalog. A plugin receives **only the one point on its own surface**.
+Also requires that `host.pointId` can be found in the host extension-point catalog. A plugin receives **only the one point on its own surface**.
 
 | Method | Parameters | Return | Description |
 | --- | --- | --- | --- |
@@ -367,8 +387,12 @@ export type HostBridgeProps = {
       offTopic?: (topic: string, handler: (envelope?: unknown) => void) => void;
     };
     channel?: {
-      get: (name: string) => unknown;
-      set: (name: string, data: unknown) => void;
+      get: (name: string, opts?: { scope?: 'plugin' }) => unknown;
+      set: (
+        name: string,
+        data: unknown,
+        opts?: { to?: 'host' | string; scope?: 'plugin' },
+      ) => void;
       on: (
         name: string,
         handler: (envelope: {
@@ -376,7 +400,10 @@ export type HostBridgeProps = {
           data: unknown;
           from: 'host' | string;
           pluginId: string;
+          to?: 'host' | string;
         }) => void,
+        fireImmediately?: boolean,
+        opts?: { scope?: 'plugin' },
       ) => () => void;
       off: (
         name: string,
@@ -385,8 +412,26 @@ export type HostBridgeProps = {
           data: unknown;
           from: 'host' | string;
           pluginId: string;
+          to?: 'host' | string;
         }) => void,
+        opts?: { scope?: 'plugin' },
       ) => void;
+      request: (
+        name: string,
+        data: unknown,
+        opts?: { to?: 'host' | string; timeoutMs?: number; scope?: 'plugin' },
+      ) => Promise<unknown>;
+      handle: (
+        name: string,
+        handler: (envelope: {
+          channel: string;
+          data: unknown;
+          from: 'host' | string;
+          pluginId: string;
+          to?: 'host' | string;
+        }) => unknown | Promise<unknown>,
+        opts?: { scope?: 'plugin' },
+      ) => () => void;
     };
     http?: {
       get: <T = unknown>(url: string, config?: { silent?: boolean }) => Promise<T>;
@@ -467,7 +512,7 @@ export type HostBridgeProps = {
 | `ui:speech` | `speech.speak/stop/pause/resume` |
 | `ui:window` | `window.*`, and it must be an official plugin with a valid `popout` |
 | `modules:chat` | `modules.openThread` |
-| `modules:point` | `modules.point`, and `host.surface` must be a registered extension point |
+| `modules:point` | `modules.point`, and `host.pointId` must be a registered extension point |
 | `event:topic` | `event.onTopic` `event.offTopic`, and `host.topics` must be non-empty |
 | `event:channel` | `channel.get` `channel.set` `channel.on` `channel.off` `channel.request` `channel.handle`. **Must be accompanied by a non-empty `host.channels`**; the frozen gate denies by default |
 

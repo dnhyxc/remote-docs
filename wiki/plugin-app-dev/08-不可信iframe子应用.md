@@ -59,6 +59,25 @@ export default defineConfig({
 4. iframe 调用宿主能力时发送 `{ type: 'rpc', id, method, args }`。
 5. 宿主回复 `{ type: 'rpc-result', id, ok, value }` 或 `{ ok: false, error }`。
 
+握手、RPC 与宿主主动推送的完整时序：
+
+```mermaid
+sequenceDiagram
+    participant I as iframe 子应用（iframeHostClient）
+    participant P as 宿主父窗口（attachIframeBridge）
+
+    I->>P: { channel, type: 'ready', pluginId }，约每 400ms 重试
+    P-->>I: { channel, type: 'init', theme, locale, plugin, appearance? }
+    P-->>I: { type: 'locale' } / { type: 'appearance' }，变化时异步推
+    I->>P: { type: 'rpc', id, method, args }
+    P->>P: 校验权限并调 createHostBridge 裁剪后的 api
+    P-->>I: { type: 'rpc-result', id, ok, value } 或 { ok: false, error }
+    P-->>I: { type: 'channel' } 通道快照与写入
+    P-->>I: { type: 'channel-ask' } 主站发起问答，客户端回 channel.reply
+    P-->>I: { type: 'topic' } 宿主主题叫醒
+    P-->>I: { type: 'point' } 扩展点上下文变化
+```
+
 `src/iframeHostClient.ts`：
 
 ```ts
@@ -232,11 +251,11 @@ export function App() {
 | `ebook.openThought` | 打开想法 |
 | `ebook.closeIdeasList` | 关闭想法列表 |
 
-这些额外方法只有在该 iframe 插件的 bridge 上确实存在 `modules.point` 时才有意义，因此清单仍需 `modules:point` 和合法的 `host.surface`。普通整页沙箱应用用不到它们。
+这些额外方法只有在该 iframe 插件的 bridge 上确实存在 `modules.point` 时才有意义，因此清单仍需 `modules:point` 和合法的 `host.pointId`。普通整页沙箱应用用不到它们。
 
 当前 iframe 客户端把 `navigate`，以及 `event.on` / `off` / `emit` 做成空操作。`event.onTopic` / `offTopic` 会发给宿主，宿主再把信封以 `type: "topic"` 推回来。清单没有同时声明 `event:topic` 和非空 `host.topics` 时，RPC 返回 `EVENT_TOPIC_DENIED`。主题名不在名单里时，RPC 仍成功，但宿主不登记，通知到不了处理函数。外观和语言仍以 `init` / `locale` / `appearance` 为准。接法和信封见 [宿主数据主题](./14-宿主数据主题.md)。
 
-`api.channel` 同样走 RPC。插件侧签名是 `get(name, opts?)`、`set(name, data, opts?)`、`on(name, handler, opts?)`、`off(name, handler, opts?)`、`request(name, data, opts?)`、`handle(name, handler, opts?)`。`set` / `request` 返回 Promise。`on` 没有 `fireImmediately`。订阅成功后宿主用 `type: "channel"` 推送信封；若已有快照会用 `channelBus.envelopeOf()` 复用总线信封生成逻辑补推一次（订阅时传 `fireImmediately = false` 关掉默认回放，避免推两次）。客户端缓存快照，让 `get` 保持同步。清单没有 `event:channel` 时，RPC 返回 `CHANNEL_DENIED`；**`host.channels` 必须是非空名单**，名单外的名字同样拒绝。扩展 RPC 走权限后置：先过 bridge 的 `api` 裁剪再按 capability 校验。每个参数的作用见 [主子全局通道](./15-主子全局通道.md) 第 5 节和第 5.10 节，现行架构见 [全局通信统一门面与主子接入](./16-全局通信统一门面与主子接入.md)。
+`api.channel` 同样走 RPC。插件侧签名是 `get(name, opts?)`、`set(name, data, opts?)`、`on(name, handler, opts?)`、`off(name, handler, opts?)`、`request(name, data, opts?)`、`handle(name, handler, opts?)`。`set` / `request` 返回 Promise。`on` 没有 `fireImmediately`。订阅成功后宿主用 `type: "channel"` 推送信封；`attachIframeBridge` 以 `bridge.api.channel.on(name, handler, true, opts)` 注册（`fireImmediately = true`），由 `ChannelBus` 的 replay 在建桥实例上下文内回放当前快照，因此能读到隔离实例里的 `channels.seeds` 快照，也不会重复推送。客户端缓存快照，让 `get` 保持同步。清单没有 `event:channel` 时，RPC 返回 `CHANNEL_DENIED`；**`host.channels` 必须是非空名单**，名单外的名字同样拒绝。扩展 RPC 走权限后置：先过 bridge 的 `api` 裁剪再按 capability 校验。每个参数的作用见 [主子全局通道](./15-主子全局通道.md) 第 5 节和第 5.10 节，现行架构见 [全局通信统一门面与主子接入](./16-全局通信统一门面与主子接入.md)。
 
 ## 6. 清单
 

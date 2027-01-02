@@ -21,6 +21,8 @@ import ch13Zh from '../../../wiki/mf-arch/13-全局通信实现原理与统一�
 import ch14Zh from '../../../wiki/mf-arch/14-全局通信逐逻辑拆解.md?raw';
 import ch15Zh from '../../../wiki/mf-arch/15-全局通信治理与接入落地.md?raw';
 import ch16Zh from '../../../wiki/mf-arch/16-准入契约签名运行过程与工作原理.md?raw';
+import ch17Zh from '../../../wiki/mf-arch/17-声明式宿主接入重构.md?raw';
+import ch18Zh from '../../../wiki/mf-arch/18-清单驱动通道桥与宿主种子.md?raw';
 import readmeEn from '../../../wiki/mf-arch/en-US/README.md?raw';
 import ch01En from '../../../wiki/mf-arch/en-US/01-实现原理.md?raw';
 import ch02En from '../../../wiki/mf-arch/en-US/02-维护指南.md?raw';
@@ -38,6 +40,8 @@ import ch13En from '../../../wiki/mf-arch/en-US/13-全局通信实现原理与�
 import ch14En from '../../../wiki/mf-arch/en-US/14-全局通信逐逻辑拆解.md?raw';
 import ch15En from '../../../wiki/mf-arch/en-US/15-全局通信治理与接入落地.md?raw';
 import ch16En from '../../../wiki/mf-arch/en-US/16-准入契约签名运行过程与工作原理.md?raw';
+import ch17En from '../../../wiki/mf-arch/en-US/17-声明式宿主接入重构.md?raw';
+import ch18En from '../../../wiki/mf-arch/en-US/18-清单驱动通道桥与宿主种子.md?raw';
 import { nestPluginAppDevToc } from '@/views/pluginAppDev/assemble';
 import { assembleMfArch } from './assemble';
 
@@ -60,6 +64,8 @@ const ZH = {
 		ch14Zh,
 		ch15Zh,
 		ch16Zh,
+		ch17Zh,
+		ch18Zh,
 	],
 };
 
@@ -82,6 +88,8 @@ const EN = {
 		ch14En,
 		ch15En,
 		ch16En,
+		ch17En,
+		ch18En,
 	],
 };
 

@@ -1,5 +1,9 @@
 # Open the black box 6: Vue mount and iframe handshake
 
+> **Current implementation note (2026-12-29 declarative integration refactor)**: This chapter preserves the first-generation `createFederation` / hand-written Router / `globalThis` bus baseline for comparison. The current architecture authority is [17-声明式宿主接入重构](./17-声明式宿主接入重构.md) (`createFederationApp`, `<FederationApp>`, `<PointSlot>`, instance-scoped `FederationInstanceContext` and official presets); full code with line-by-line Chinese comments is in [声明式内核与自定义体系](../../plugins/声明式内核与自定义体系.md), [实例隔离与通信内核](../../plugins/实例隔离与通信内核.md), [声明式React绑定与预设](../../plugins/声明式React绑定与预设.md), [宿主声明式收口](../../plugins/宿主声明式收口.md), and [联邦CLI与最小宿主](../../plugins/联邦CLI与最小宿主.md). Where they conflict with this chapter, chapter 17 and the current source win.
+>
+> **Migration in this chapter**: Vue `mount(el, bridge)` and the untrusted iframe ready / init / rpc handshake are unchanged; iframe RPC callbacks bind the host instance via `bindCallbacksToInstance`.
+
 [06](./06-插件上屏完整路径.md) stopped at `normalizePluginModule` and the untrusted fork. This article unpacks the two side paths: how a Vue Remote mounts into the React tree without installing Vue on the Host; how an untrusted page reuses the same Bridge through `postMessage`.
 
 Related source:
@@ -7,7 +11,7 @@ Related source:
 - `packages/federation-kit/src/mf/normalizePluginModule.ts`
 - `packages/federation-kit/src/bridge/createVueHostBridge.tsx`
 - `packages/federation-kit/src/bridge/attachIframeBridge.ts`
-- `packages/federation-kit/src/react/PluginHostView.tsx` (`UntrustedIframe`)
+- `packages/federation-kit/src/react/PluginView.tsx` (`UntrustedIframe`)
 - `apps/frontend/src/federation/host/PluginHostPage.tsx` (iframe appearance / extraRpc)
 
 ---
@@ -86,7 +90,7 @@ useLayoutEffect(() => {
 }, []);
 ```
 
-Parent `PluginHostView` also calls `attachPluginStyleIsolation` in `useLayoutEffect`. React guarantees child layout effects run after the parent. If Vue creates an Element Plus popper container in `onBeforeMount`, the Portal bridge is already ready, and the stray container can be collected into the scope. See [08](./08-样式隔离与Portal如何生效.md).
+Parent `PluginView` also calls `attachPluginStyleIsolation` in `useLayoutEffect`. React guarantees child layout effects run after the parent. If Vue creates an Element Plus popper container in `onBeforeMount`, the Portal bridge is already ready, and the stray container can be collected into the scope. See [08](./08-样式隔离与Portal如何生效.md).
 
 Empty deps: mount once. SFC HMR is handled by the Remote’s own Vue runtime.
 
@@ -101,7 +105,7 @@ createElement('div', {
 });
 ```
 
-The outer `PluginHostView` wraps another root that carries `data-mf-style-realm`. Vue’s own `data-plugin-root` lets selectors rewritten from `html`/`body` also hit the Vue root.
+The outer `PluginView` wraps another root that carries `data-mf-style-realm`. Vue’s own `data-plugin-root` lets selectors rewritten from `html`/`body` also hit the Vue root.
 
 Unmount: prefer the disposer returned by `mount`; if none, call `unmount` on the expose.
 
@@ -109,7 +113,7 @@ Unmount: prefer the disposer returned by `mount`; if none, call `unmount` on the
 
 ## 3. Untrusted path: what the Host draws
 
-When `trust === 'untrusted'`, `runLoad` does not `registerRemote` and does not `loadRemote`. `mod.default` is still an empty component. After `PluginHostView` sees untrusted, it renders `UntrustedIframe`:
+When `trust === 'untrusted'`, `runLoad` does not `registerRemote` and does not `loadRemote`. `mod.default` is still an empty component. After `PluginView` sees untrusted, it renders `UntrustedIframe`:
 
 ```tsx
 <iframe
@@ -125,7 +129,7 @@ The Host theme color is laid underneath; the iframe background is transparent. B
 
 `src` comes from the manifest `iframeUrl`; `verifyPlugin` has already checked it is non-empty and the origin is allowed. Production accepts https only.
 
-Cleanup: the `PluginHostView` effect sets `src` to `about:blank` before detach, then tears down listeners, so a hard cross-origin teardown does not freeze the WebView.
+Cleanup: the `PluginView` effect sets `src` to `about:blank` before detach, then tears down listeners, so a hard cross-origin teardown does not freeze the WebView.
 
 `bridge` / `iframeBridge` hold the latest values in refs, so identity jitter does not repeatedly detach/attach and flood `postMessage`. The effect dependency is only `src`.
 
@@ -134,6 +138,30 @@ Cleanup: the `PluginHostView` effect sets `src` to `about:blank` before detach, 
 ## 4. `attachIframeBridge` handshake
 
 The channel defaults to `dnhyxc-mf-iframe`. `targetOrigin` is computed from the iframe URL and sent with replies, so messages are not broadcast to other origins.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant Iframe as iframe client
+  participant Bridge as attachIframeBridge
+  participant Api as bridge.api
+  participant Host as Host isolated instance
+
+  Iframe->>Bridge: postMessage type=ready pluginId
+  Bridge->>Bridge: validate source / origin / channel, readyAcked answers once
+  Bridge->>Iframe: type=init theme / locale / plugin / appearance
+  Bridge->>Iframe: push appearance again after 120ms
+  Iframe->>Bridge: rpc channel.on('demo.ping', opts)
+  Bridge->>Api: channel.on(name, cb, true, opts)
+  Host-->>Bridge: ChannelBus replay builds envelope
+  Bridge->>Iframe: type=channel name=demo.ping data=envelope
+  Iframe->>Bridge: rpc channel.set('demo.pong', data, scope=plugin)
+  Bridge->>Api: set passes gate and builds private full name
+  Api->>Host: write private channel -> signed relay forwards public channel
+  Host-->>Iframe: type=channel name=demo.ping refreshes snapshot
+  Iframe->>Bridge: rpc event.onTopic / nav:subtree / ui:showToast
+  Bridge-->>Iframe: rpc-result ok / error
+```
 
 ### 4.1 Who speaks first
 
@@ -187,7 +215,7 @@ The iframe sends `{ type: 'rpc', id, method, args }`. Host:
 
 `event.onTopic` / `event.offTopic` do not go through that built-in table. The Host handles them before `dispatchRpc`: it registers a forwarder only when the bridge has `onTopic`, then pushes `{ type: 'topic', topic, data: envelope }` back to the iframe. `event.on` / `off` / `emit` are still no-ops in the current iframe client. Details are in [11](./11-宿主数据主题如何投递.md).
 
-`channel.on` / `channel.off` are also handled before `dispatchRpc`. After a successful subscribe the Host pushes `{ type: 'channel', name, data: envelope }` back to the iframe, and immediately replays an existing snapshot once. `channel.set` / `channel.get` go through the built-in table and call `bridge.api.channel` directly. Details are in [12](./12-主子全局通道如何投递.md).
+`channel.on` / `channel.off` are also handled before `dispatchRpc`: the Host calls `bridge.api.channel.on(name, handler, true, scopeOpts)`, so `ChannelBus` replay replays the snapshot inside the instance-bound callback and pushes `{ type: 'channel', name, data: envelope }` back to the iframe. `channel.set` / `channel.get` go through the built-in table and call `bridge.api.channel` directly; private write-back is relayed to the public channel by manifest `host.channelRelays`. Details are in [12](./12-主子全局通道如何投递.md) and [18](./18-清单驱动通道桥与宿主种子.md).
 
 This repo’s `PluginHostPage` puts ebook and other extra methods into `iframeBridge.extraRpc`. Those methods then read `bridge.api.modules.point`.
 
@@ -214,7 +242,7 @@ This repo’s `PluginHostPage` puts ebook and other extra methods into `iframeBr
 loadRemote → raw.default = { mount } or mount function
   → normalizePluginModule
   → createVueHostBridge
-  → PluginHostView renders VueHostBridge
+  → PluginView renders VueHostBridge
       → parent layout: attachPluginStyleIsolation
       → child layout: mount(div, bridgeRef.current)
       → Remote createApp + reactive(bridge)

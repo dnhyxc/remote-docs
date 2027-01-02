@@ -1,5 +1,9 @@
 # 打开黑盒⑥：Vue 挂载与 iframe 握手
 
+> **现行实现提示（2026-12-29 声明式接入重构）**：本章保留首版 `createFederation` / 手写 Router / `globalThis` 总线基线作对照；现行架构权威入口为 [17-声明式宿主接入重构](./17-声明式宿主接入重构.md)（`createFederationApp` 17 组分组字段、`<FederationAppProvider>`、`<PointSlot>`、实例级 `FederationInstanceContext` 与官方 preset），完整实现代码与逐行中文注释见 [声明式内核与自定义体系](../plugins/声明式内核与自定义体系.md)、[实例隔离与通信内核](../plugins/实例隔离与通信内核.md)、[声明式React绑定与预设](../plugins/声明式React绑定与预设.md)、[宿主声明式收口](../plugins/宿主声明式收口.md)、[联邦CLI与最小宿主](../plugins/联邦CLI与最小宿主.md)。凡与本章冲突，以 17 与当前源码为准。
+>
+> **本章迁移点**：Vue `mount(el, bridge)` 与不可信 iframe 的 ready / init / rpc 握手不变；iframe RPC 回调由 `bindCallbacksToInstance` 绑定宿主实例。
+
 [06](./06-插件上屏完整路径.md) 写到 `normalizePluginModule` 和不可信分叉就停了。本文把两条旁路拆开：Vue Remote 如何在不给 Host 安装 Vue 的前提下挂进 React 树；不可信页如何用 `postMessage` 复用同一份 Bridge。
 
 相关源码：
@@ -7,7 +11,7 @@
 - `packages/federation-kit/src/mf/normalizePluginModule.ts`
 - `packages/federation-kit/src/bridge/createVueHostBridge.tsx`
 - `packages/federation-kit/src/bridge/attachIframeBridge.ts`
-- `packages/federation-kit/src/react/PluginHostView.tsx`（`UntrustedIframe`）
+- `packages/federation-kit/src/react/PluginView.tsx`、`PluginViewInner.tsx`（`UntrustedIframe`；原 `PluginHostView`）
 - `apps/frontend/src/federation/host/PluginHostPage.tsx`（iframe appearance / extraRpc）
 
 ---
@@ -86,7 +90,7 @@ useLayoutEffect(() => {
 }, []);
 ```
 
-父级 `PluginHostView` 也在 `useLayoutEffect` 里 `attachPluginStyleIsolation`。React 保证子 layout effect 在父之后跑。若 Vue 在 `onBeforeMount` 里建 Element Plus popper 容器，此时 Portal 桥已经就绪，游离容器能被收进 scope。见 [08](./08-样式隔离与Portal如何生效.md)。
+父级 `<PluginView>` 也在 `useLayoutEffect` 里 `attachPluginStyleIsolation`。React 保证子 layout effect 在父之后跑。若 Vue 在 `onBeforeMount` 里建 Element Plus popper 容器，此时 Portal 桥已经就绪，游离容器能被收进 scope。见 [08](./08-样式隔离与Portal如何生效.md)。
 
 空依赖：mount 一次。SFC HMR 由 Remote 自有 Vue runtime 处理。
 
@@ -101,7 +105,7 @@ createElement('div', {
 });
 ```
 
-外层 `PluginHostView` 还会再包一层带 `data-mf-style-realm` 的根。Vue 自己的 `data-plugin-root` 让 `html`/`body` 改写后的选择器也能命中 Vue 根。
+外层 `<PluginView>` 还会再包一层带 `data-mf-style-realm` 的根。Vue 自己的 `data-plugin-root` 让 `html`/`body` 改写后的选择器也能命中 Vue 根。
 
 卸载：优先用 `mount` 返回的 disposer；没有则调 expose 上的 `unmount`。
 
@@ -109,7 +113,7 @@ createElement('div', {
 
 ## 3. 不可信路径：Host 画什么
 
-`runLoad` 在 `trust === 'untrusted'` 时不 `registerRemote`、不 `loadRemote`。`mod.default` 仍是空组件。`PluginHostView` 看到 untrusted 后渲染 `UntrustedIframe`：
+`runLoad` 在 `trust === 'untrusted'` 时不 `registerRemote`、不 `loadRemote`。`mod.default` 仍是空组件。`<PluginView>` 看到 untrusted 后渲染 `UntrustedIframe`：
 
 ```tsx
 <iframe
@@ -125,7 +129,7 @@ createElement('div', {
 
 `src` 来自清单 `iframeUrl`，`verifyPlugin` 已检查非空且 origin 允许。生产只认 https。
 
-清理：`PluginHostView` 的 effect 在 detach 前把 `src` 设为 `about:blank`，再拆监听，避免跨域硬拆卡死 WebView。
+清理：`<PluginView>` 的 effect 在 detach 前把 `src` 设为 `about:blank`，再拆监听，避免跨域硬拆卡死 WebView。
 
 `bridge` / `iframeBridge` 用 ref 持有最新值，避免 identity 抖动反复 detach/attach 打满 `postMessage`。effect 依赖只有 `src`。
 
@@ -134,6 +138,30 @@ createElement('div', {
 ## 4. `attachIframeBridge` 握手
 
 频道默认 `dnhyxc-mf-iframe`。`targetOrigin` 由 iframe URL 算出，回消息时带上，避免广播到别的源。
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant Iframe as iframe 客户端
+  participant Bridge as attachIframeBridge
+  participant Api as bridge.api
+  participant Host as 宿主隔离实例
+
+  Iframe->>Bridge: postMessage type=ready pluginId
+  Bridge->>Bridge: 校验 source / origin / channel，readyAcked 只应答一次
+  Bridge->>Iframe: type=init theme / locale / plugin / appearance
+  Bridge->>Iframe: 120ms 后补推 appearance
+  Iframe->>Bridge: rpc channel.on('demo.ping', opts)
+  Bridge->>Api: channel.on(name, cb, true, opts)
+  Host-->>Bridge: ChannelBus replay 生成信封
+  Bridge->>Iframe: type=channel name=demo.ping data=envelope
+  Iframe->>Bridge: rpc channel.set('demo.pong', data, scope=plugin)
+  Bridge->>Api: set 过门闩拼私有全名
+  Api->>Host: 写私有通道 → 已签名 relay 转发公开通道
+  Host-->>Iframe: type=channel name=demo.ping 更新快照
+  Iframe->>Bridge: rpc event.onTopic / nav:subtree / ui:showToast
+  Bridge-->>Iframe: rpc-result ok / error
+```
 
 ### 4.1 谁先说话
 
@@ -187,7 +215,7 @@ iframe 发 `{ type: 'rpc', id, method, args }`。Host：
 
 `event.onTopic` / `event.offTopic` 不走这张内置表。Host 在进入 `dispatchRpc` 之前单独处理：桥上有 `onTopic` 才登记转发，之后用 `{ type: 'topic', topic, data: envelope }` 推回 iframe。`event.on` / `off` / `emit` 在当前 iframe 客户端仍是空操作。细节见 [11](./11-宿主数据主题如何投递.md)。
 
-`channel.on` / `channel.off` 同样在 `dispatchRpc` 之前单独处理。订阅成功后用 `{ type: 'channel', name, data: envelope }` 推回 iframe；已有快照则立刻补推一次。`channel.set` / `channel.get` 走内置表，直接调 `bridge.api.channel`。细节见 [12](./12-主子全局通道如何投递.md)。
+`channel.on` / `channel.off` 同样在 `dispatchRpc` 之前单独处理：宿主调用 `bridge.api.channel.on(name, handler, true, scopeOpts)`，由 `ChannelBus` replay 在当前实例绑定回调里回放快照，并以 `{ type: 'channel', name, data: envelope }` 推回 iframe。`channel.set` / `channel.get` 走内置表，直接调 `bridge.api.channel`；私有回写由清单 `host.channelRelays` 转发到公开通道。细节见 [12](./12-主子全局通道如何投递.md) 与 [18](./18-清单驱动通道桥与宿主种子.md)。
 
 本仓 `PluginHostPage` 把 ebook 等额外方法放进 `iframeBridge.extraRpc`。这些方法内部再读 `bridge.api.modules.point`。
 
@@ -214,7 +242,7 @@ iframe 发 `{ type: 'rpc', id, method, args }`。Host：
 loadRemote → raw.default = { mount } 或 mount 函数
   → normalizePluginModule
   → createVueHostBridge
-  → PluginHostView 渲染 VueHostBridge
+  → PluginView 渲染 VueHostBridge
       → 父 layout：attachPluginStyleIsolation
       → 子 layout：mount(div, bridgeRef.current)
       → Remote createApp + reactive(bridge)

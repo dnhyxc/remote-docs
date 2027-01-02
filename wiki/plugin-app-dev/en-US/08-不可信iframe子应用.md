@@ -59,6 +59,25 @@ Protocol order:
 4. When the iframe calls a host capability, it sends `{ type: 'rpc', id, method, args }`.
 5. The host replies `{ type: 'rpc-result', id, ok, value }` or `{ ok: false, error }`.
 
+Full handshake, RPC, and host-push sequence:
+
+```mermaid
+sequenceDiagram
+    participant I as iframe app (iframeHostClient)
+    participant P as Host parent window (attachIframeBridge)
+
+    I->>P: { channel, type: 'ready', pluginId }, retry about every 400ms
+    P-->>I: { channel, type: 'init', theme, locale, plugin, appearance? }
+    P-->>I: { type: 'locale' } / { type: 'appearance' } pushed on change
+    I->>P: { type: 'rpc', id, method, args }
+    P->>P: check permission, call trimmed api from createHostBridge
+    P-->>I: { type: 'rpc-result', id, ok, value } or { ok: false, error }
+    P-->>I: { type: 'channel' } channel snapshot and writes
+    P-->>I: { type: 'channel-ask' } host request, client replies channel.reply
+    P-->>I: { type: 'topic' } host topic wake-up
+    P-->>I: { type: 'point' } extension point context change
+```
+
 `src/iframeHostClient.ts`:
 
 ```ts
@@ -232,11 +251,11 @@ The main site also prepares extra RPCs for untrusted plugins on the reading page
 | `ebook.openThought` | Open a thought |
 | `ebook.closeIdeasList` | Close the thought list |
 
-These extra methods are only meaningful when `modules.point` actually exists on that iframe plugin's bridge, so the manifest still needs `modules:point` and a valid `host.surface`. A regular full-page sandbox app does not use them.
+These extra methods are only meaningful when `modules.point` actually exists on that iframe plugin's bridge, so the manifest still needs `modules:point` and a valid `host.pointId`. A regular full-page sandbox app does not use them.
 
 The current iframe client implements `navigate`, and `event.on` / `off` / `emit`, as no-ops. `event.onTopic` / `offTopic` are sent to the host, and the host pushes the envelope back as `type: "topic"`. If the manifest does not declare both `event:topic` and a non-empty `host.topics`, the RPC returns `EVENT_TOPIC_DENIED`. If the topic name is outside the list, the RPC still succeeds, but the host does not register it and the notice does not reach the handler. Appearance and locale still follow `init` / `locale` / `appearance`. The integration steps and envelope are in [Host data topics](./14-宿主数据主题.md).
 
-`api.channel` also goes through RPC. The plugin-facing signatures are `get(name, opts?)`, `set(name, data, opts?)`, `on(name, handler, opts?)`, `off(name, handler, opts?)`, `request(name, data, opts?)`, and `handle(name, handler, opts?)`. `set` / `request` return Promises. `on` has no `fireImmediately`. After a successful subscribe the host pushes the envelope as `type: "channel"`; if a snapshot already exists it is replayed once. The client caches snapshots so `get` stays synchronous. If the manifest has no `event:channel`, the RPC returns `CHANNEL_DENIED`. When a non-empty `host.channels` is written, names outside that list are also denied. Each parameter is explained in [Host and sub-app channels](./15-主子全局通道.md) sections 5 and 5.10.
+`api.channel` also goes through RPC. The plugin-facing signatures are `get(name, opts?)`, `set(name, data, opts?)`, `on(name, handler, opts?)`, `off(name, handler, opts?)`, `request(name, data, opts?)`, and `handle(name, handler, opts?)`. `set` / `request` return Promises. `on` has no `fireImmediately`. After a successful subscribe the host pushes the envelope as `type: "channel"`; `attachIframeBridge` registers `bridge.api.channel.on(name, handler, true, opts)` (`fireImmediately = true`), so `ChannelBus` replay runs in the bridge's instance context and can read the isolated instance's `channels.seeds` snapshot exactly once. The client caches snapshots so `get` stays synchronous. If the manifest has no `event:channel`, the RPC returns `CHANNEL_DENIED`. When a non-empty `host.channels` is written, names outside that list are also denied. Each parameter is explained in [Host and sub-app channels](./15-主子全局通道.md) sections 5 and 5.10.
 
 ## 6. Manifest
 

@@ -18,8 +18,8 @@
 | [`ops/`](./ops/)             | 部署、Nginx、本地上传目录               | [ops/README.md](./ops/README.md)                                                                                                         |
 | [`app/`](./app/)             | 前端壳层（构建、网络、文件选择）        | [app/README.md](./app/README.md)、[app/文档站新址.md](./app/文档站新址.md)、[app/插件卡片图标放大.md](./app/插件卡片图标放大.md) |
 | [`admin/`](./admin/)         | 运营后台（`dnhyxc-ai-admin`：分享管理、笔记预览、PM2 服务日志、后台布局） | [admin/README.md](./admin/README.md)                                                                                  |
-| [`plugins/`](./plugins/)    | 插件/微前端系统（MF、声明式扩展点、插件开发、全局通信门面、准入契约签名） | [plugins/README.md](./plugins/README.md)（含 [本轮变更索引：准入契约签名](./plugins/README.md#本轮变更索引2026-12-28-准入契约签名) 与 [全局通信统一门面](./plugins/README.md#本轮变更索引2026-12-26-全局通信统一门面)）、[plugins/准入契约签名.md](./plugins/准入契约签名.md)、[plugins/清单保存自动签名.md](./plugins/清单保存自动签名.md)、[plugins/iframe缓存失效优化.md](./plugins/iframe缓存失效优化.md)、[plugins/统一通信门面.md](./plugins/统一通信门面.md)、[plugins/通道总线治理.md](./plugins/通道总线治理.md)、[plugins/插件清单验签.md](./plugins/插件清单验签.md)、[plugins/注入签名.md](./plugins/注入签名.md)、[plugins/实验室通道桥接.md](./plugins/实验室通道桥接.md)、[plugins/桥接安全加固.md](./plugins/桥接安全加固.md)、[plugins/扩展点状态治理.md](./plugins/扩展点状态治理.md) |
-| [`mf-arch/`](./mf-arch/)    | 微前端架构实现与维护（原理、维护、API、落地与调用链，含主题与通道投递） | [mf-arch/README.md](./mf-arch/README.md) |
+| [`plugins/`](./plugins/)    | 插件/微前端系统（MF、声明式接入、声明式扩展点、插件开发、全局通信门面、准入契约签名、CLI 脚手架与模板通信演示） | [plugins/README.md](./plugins/README.md)（含 [本轮变更索引：CLI 一键生成与示例通信演示](./plugins/README.md#本轮变更索引2026-12-31-cli-一键生成与示例通信演示)、[声明式接入重构](./plugins/README.md#本轮变更索引2026-12-29-声明式接入重构)、[准入契约签名](./plugins/README.md#本轮变更索引2026-12-28-准入契约签名) 与 [全局通信统一门面](./plugins/README.md#本轮变更索引2026-12-26-全局通信统一门面)）、[plugins/声明式内核与自定义体系.md](./plugins/声明式内核与自定义体系.md)、[plugins/实例隔离与通信内核.md](./plugins/实例隔离与通信内核.md)、[plugins/声明式React绑定与预设.md](./plugins/声明式React绑定与预设.md)、[plugins/宿主声明式收口.md](./plugins/宿主声明式收口.md)、[plugins/联邦CLI与最小宿主.md](./plugins/联邦CLI与最小宿主.md)、[plugins/准入契约签名.md](./plugins/准入契约签名.md)、[plugins/统一通信门面.md](./plugins/统一通信门面.md)、[plugins/CLI模板与通信演示.md](./plugins/CLI模板与通信演示.md)（CLI 一键生成 7 工程 / 6 子项目 + 8 类通信演示）、[plugins/扩展点机制下沉.md](./plugins/扩展点机制下沉.md)、[plugins/插件清单机制下沉.md](./plugins/插件清单机制下沉.md) |
+| [`mf-arch/`](./mf-arch/)    | 微前端架构实现与维护（原理、维护、API、落地与调用链，含现行声明式架构权威章 17 与主题/通道投递） | [mf-arch/README.md](./mf-arch/README.md)、[mf-arch/17-声明式宿主接入重构.md](./mf-arch/17-声明式宿主接入重构.md)、[mf-arch/en-US/17-声明式宿主接入重构.md](./mf-arch/en-US/17-声明式宿主接入重构.md) |
 | [`tauri/`](./tauri/)         | Tauri 桌面特性（窗口、菜单、全屏）      | [tauri/Tauri窗口缩放揭示.md](./tauri/Tauri窗口缩放揭示.md)                                                                 |
 | [`auth/`](./auth/)           | 认证登录（路由守卫、单端互踢、SecretInput）      | [auth/README.md](./auth/README.md)、[auth/JWT策略单例.md](./auth/JWT策略单例.md)、[auth/路由认证.md](./auth/路由认证.md)、[auth/登录单端互踢.md](./auth/登录单端互踢.md)  |
 | [`style/`](./style/)         | 样式隔离（@scope、Portal、qiankun）    | [style/样式隔离实现.md](./style/样式隔离实现.md)                                                     |
@@ -91,6 +91,9 @@
 | 插件越权读写通道 / `host.channels` 空集被全放开 / 权限事实来源分散 / 受限名被私有全名绕过 | [plugins/统一通信门面.md](./plugins/统一通信门面.md)（`FedBus` + 冻结 `CapabilitySnapshot` + `expandRestricted` 归一化） |
 | 跨窗通道不同步 / 清空快照不传播 / RPC 重复执行 / `to` 定向被误过滤 | [plugins/通道总线治理.md](./plugins/通道总线治理.md)（Tombstone + 逻辑时钟 + `targetWindowId` + `rpcInFlight` 去重） |
 | 扩展点信号归属错乱 / 换入口后状态分裂 / 插件卸载或登出后状态残留 | [plugins/扩展点状态治理.md](./plugins/扩展点状态治理.md)（`globalThis` 单例 + 归属注入 + `disposePlugin` / `disposeAllPlugins`） |
+| 想一键起宿主 + 子项目 + 清单联调 / 8 类通信演示怎么跑 / 端口矩阵 | [plugins/CLI模板与通信演示.md](./plugins/CLI模板与通信演示.md)（`federation-cli create` 7 工程 + 6 子项目 + `dev:demo` + `check` + `[mf-demo]` 观测台） |
+| 扩展点机制为什么不在主站 `extensions/` / 宿主页面该用哪个槽组件 | [plugins/扩展点机制下沉.md](./plugins/扩展点机制下沉.md)（kit `core/extensionPoint.ts` + `core/hostPointSession.ts` + `PointSlot` / `ExtensionPointSlot`） |
+| 清单存储 / 冲突裁决 / 缓存逻辑在哪儿 / 主仓 `registry/` 只剩 IO | [plugins/插件清单机制下沉.md](./plugins/插件清单机制下沉.md)（kit `registry/store.ts` + `registry/clash.ts` + `registry/cache.ts`） |
 | 插件 registry 跨域 / Vite proxy 不生效 / `/remotes` 404             | [ops/远程注册静态.md](./ops/远程注册静态.md)                                                                                       |
 | Remote `mf-manifest.json` CORS（9002 / `tauri://localhost`）        | [ops/远程注册静态.md](./ops/远程注册静态.md) §7 + [ideas/第三方联邦插件接入.md](./ideas/plugins/第三方联邦插件接入.md) |
 | 第三方任意域名插件怎么接 / 加插件不发桌面版                         | [ideas/第三方联邦插件接入.md](./ideas/plugins/第三方联邦插件接入.md)（§14 接入者 / §15 基座）                                          |
@@ -112,7 +115,7 @@
 | MF 插件主题热推送（Host → Remote theme light/dark 推送，与 locale 对称） | [plugins/插件主题热推送.md](./plugins/插件主题热推送.md)（withLiveTheme + eventBus.emit("theme")） |
 | MF 动态插件系统完整实现（Vite / PluginManager / 路由注入）          | [plugins/动态插件系统.md](./plugins/动态插件系统.md)（含改动前/后对比与逐行注释）                                                              |
 | 插件开发手册（环境 / 组件 / 样式 / HostBridge / 发布）              | [plugins/插件开发指南.md](./plugins/插件开发指南.md)                                                                                      |
-| 扩展点不占位 / `modules:point` 权限 / 抽屉覆盖与让位 / 首次点击载荷丢失 | [plugins/声明式扩展点.md](./plugins/声明式扩展点.md)（目录 + `HostPoint` + 会话 + 信号 + 命令桥） |
+| 扩展点不占位 / `modules:point` 权限 / 抽屉覆盖与让位 / 首次点击载荷丢失 | [plugins/声明式扩展点.md](./plugins/声明式扩展点.md)（目录 + kit `PointSlot` / `ExtensionPointSlot` + 会话 + 信号 + 命令桥）· [plugins/扩展点机制下沉.md](./plugins/扩展点机制下沉.md) |
 | 旧 `vocabDetail` / `vocabDetailImport` / `ebook` 模块失效 / Remote 如何读取上下文、载荷并调用命令 | [plugins/统一point模块桥.md](./plugins/统一point模块桥.md)（`PointModule` 五方法 + 单词与电子书 Remote + 预览桥；Host 与 Remote 须同步发布） |
 | EPUB 阅读页插件上下文或命令失效 / 不可信 iframe `ebook.*` RPC 兼容 | [plugins/阅读页扩展点.md](./plugins/阅读页扩展点.md)（`ebook.read` 当前实现）· [ebook/电子书插件想法列表.md](./ebook/电子书插件想法列表.md)（历史业务实现） |
 | 英语学习页插件入口 / 收藏错题复习工具栏 / 每日阅读篇目操作槽 | [english/学习页扩展点.md](./english/学习页扩展点.md)（词卡、语句卡、资源库与固定学习页统一挂载） |

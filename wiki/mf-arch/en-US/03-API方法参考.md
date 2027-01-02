@@ -1,8 +1,12 @@
 # API method reference
 
+> **Current implementation note (2026-12-29 declarative integration refactor)**: This chapter preserves the first-generation `createFederation` / hand-written Router / `globalThis` bus baseline for comparison. The current architecture authority is [17-声明式宿主接入重构](./17-声明式宿主接入重构.md) (`createFederationApp`, `<FederationApp>`, `<PointSlot>`, instance-scoped `FederationInstanceContext` and official presets); full code with line-by-line Chinese comments is in [声明式内核与自定义体系](../../plugins/声明式内核与自定义体系.md), [实例隔离与通信内核](../../plugins/实例隔离与通信内核.md), [声明式React绑定与预设](../../plugins/声明式React绑定与预设.md), [宿主声明式收口](../../plugins/宿主声明式收口.md), and [联邦CLI与最小宿主](../../plugins/联邦CLI与最小宿主.md). Where they conflict with this chapter, chapter 17 and the current source win.
+>
+> **Migration in this chapter**: `createFederation(options?)` remains the low-level kernel, but hosts call `createFederationApp(options)`; `globalThis.__dnhyxc_ai_federation_default__` is only the default compatibility fallback of `FederationInstanceContext`; `useHostPointPage` → `useExtensionPointPage` / `<PointSlot>`; new APIs include `Customizable<T>`, `defineExtensionPoint`, `createExtensionRegistry`, `installHostChannelBridges`.
+
 This document lists public methods, parameters, and return values in the source. Grouped by package and module. Unexported internal functions are mentioned only when needed to understand the chain.
 
-> **Current implementation note (2026-12-26)**: global communication converges on the `FedBus` facade and a frozen capability gate; empty `host.channels` denies all channels, and the catalog enforces `integrity` + ECDSA signature. New `fedBus` / `capabilityGate` / `CapabilitySnapshot` / `FedEnvelope` and the logic-by-logic explanation are in [13](./13-全局通信实现原理与统一门面.md), [14](./14-全局通信逐逻辑拆解.md), [15](./15-全局通信治理与接入落地.md); first-version channel/topic sections remain as historical comparisons.
+> **Current implementation note (2026-12-26)**: global communication converges on the `channels` / `topics` facades (internal `messageBus`) and a frozen capability gate; empty `host.channels` denies all channels, and the catalog enforces `integrity` + ECDSA signature. The facade (`channels` / `topics`, internal `messageBus`) / `capabilityGate` / `CapabilitySnapshot` / `FedEnvelope` and the logic-by-logic explanation are in [13](./13-全局通信实现原理与统一门面.md), [14](./14-全局通信逐逻辑拆解.md), [15](./15-全局通信治理与接入落地.md); first-version channel/topic sections remain as historical comparisons.
 
 ---
 
@@ -12,7 +16,7 @@ This document lists public methods, parameters, and return values in the source.
 
 #### `createFederation(options?)`
 
-Create a Host federation instance. Default `asDefault: true` writes the global singleton for `<FederationPlugin />`.
+Create a Host federation instance. Default `asDefault: true` writes the global singleton for `<PluginView />`.
 
 | Parameter | Type | Role |
 | --- | --- | --- |
@@ -270,7 +274,7 @@ Synchronously read the cached `plugins` array. Failure returns `[]`.
 
 #### `listHostSurfacePlugins(surface)`
 
-Enabled plugins with `host.surface === surface`, sorted by `host.order` ascending, default 100.
+Enabled plugins with `host.pointId === surface`, sorted by `host.order` ascending, default 100.
 
 #### `listAreaPlugins(area)`
 
@@ -355,11 +359,11 @@ Unsubscribe from a topic with the same function reference.
 
 #### ~~`eventBus.setTopicGate(pluginId, gate)`~~ (removed)
 
-First version: written by `createHostBridge`, with `null` clearing the gate. Current: `capabilityGate.set(id, freezeCapabilities(d))` at bridge creation and `capabilityGate.allowsTopic(pluginId, topic, surface)` on delivery; `emitTopic` goes through `fedBus.emitTopic`. See [11](./11-宿主数据主题如何投递.md) and [14](./14-全局通信逐逻辑拆解.md).
+First version: written by `createHostBridge`, with `null` clearing the gate. Current: `capabilityGate.set(id, freezeCapabilities(d))` at bridge creation and `capabilityGate.allowsTopic(pluginId, topic, surface)` on delivery; the host entry goes through `topics.publish` (internal `emitTopic`). See [11](./11-宿主数据主题如何投递.md) and [14](./14-全局通信逐逻辑拆解.md).
 
 #### `channelBus.set(name, data, from, opts?)`
 
-After validating name, gate and payload, overwrite that channel’s snapshot and notify host listeners and declared plugins. `from` is `'host'` or a plugin id; plugin writes must pass `capabilityGate.allowsChannel`. `opts` may carry `to` / `fromSync` / `at` / `windowId` / `logicalClock` / `tombstone` / `pluginOwnership`. Host writes go through `fedBus.setState`. See L13 of [14](./14-全局通信逐逻辑拆解.md).
+After validating name, gate and payload, overwrite that channel’s snapshot and notify host listeners and declared plugins. `from` is `'host'` or a plugin id; plugin writes must pass `capabilityGate.allowsChannel`. `opts` may carry `to` / `fromSync` / `at` / `windowId` / `logicalClock` / `tombstone` / `pluginOwnership`. Host writes go through `channels.set` (internal `messageBus.setState`). See L13 of [14](./14-全局通信逐逻辑拆解.md).
 
 #### `channelBus.get(name)`
 
@@ -516,7 +520,7 @@ Read Context or the default singleton. Throw if neither exists.
 
 Return `null` if missing.
 
-#### `FederationPlugin(props)` / alias `Plugin`
+#### `PluginView(props)` / alias `Plugin`
 
 Declarative mount.
 
@@ -533,7 +537,7 @@ Declarative mount.
 | `ErrorBoundary` | Error-boundary component |
 | `host` | Override default host. Recommended to pass explicitly when dual-entry packaging happens |
 
-#### `PluginHostView(props)`
+#### `PluginView(props)`
 
 Mount view with no design dependency.
 
@@ -923,17 +927,17 @@ Union of `host.topics` on enabled plugins that declared `event:topic`.
 
 Union of written `host.channels` on enabled plugins that declared `event:channel`. Plugins that omitted the list add no names; currently an empty `CapabilitySnapshot.channels` denies all channels for that plugin.
 
-#### `hostChannel.get/set/on/off`
+#### `channels` facade (legacy `hostChannel`, removed): get/envelope/set/watch/on/off/request/handle/plugin(id)/watchPlugins
 
-Main-site page channel API. `set` fixes `from` to `host`. Import from `@/federation`.
+Host-side channel facade in `packages/federation-kit/src/host/channels.ts`, re-wrapped with instance context by `@/federation`. `set` fixes `from` to `host`; `watch` is the semantic alias of `on(name, handler, true)` (subscribe and replay); private reads/writes go through the `channels.plugin(id)` view; batch subscription uses `channels.watchPlugins(handler, { fromPlugin: true, replay: true })`; diagnostics via `channels.trace()` / `channels.audit()` / `channels.declared()`.
 
-#### `publishHostTopic(topic, data, page)`
+#### `topics.publish(topic, data, options?)` (former `publishHostTopic`)
 
 | Parameter | Role |
 | --- | --- |
 | `topic` | Topic name |
 | `data` | Locator hint or `undefined` |
-| `page.surface` | Page |
+| `options.surface` | Page |
 
 Returns if nobody subscribed. The same topic delivers only the last write in about 50ms.
 
@@ -1023,7 +1027,7 @@ Requires `ui:window` and an official plugin.
 
 ### `api.modules.point`
 
-Requires `modules:point`, and `host.surface` must match the catalog.
+Requires `modules:point`, and `host.pointId` must match the catalog.
 
 | Method | Parameters | Role |
 | --- | --- | --- |

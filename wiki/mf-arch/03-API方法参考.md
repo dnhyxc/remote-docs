@@ -1,8 +1,12 @@
 # API 方法参考
 
+> **现行实现提示（2026-12-29 声明式接入重构）**：本章保留首版 `createFederation` / 手写 Router / `globalThis` 总线基线作对照；现行架构权威入口为 [17-声明式宿主接入重构](./17-声明式宿主接入重构.md)（`createFederationApp`、`<FederationApp>`、`<ExtensionSlot>`、实例级 `FederationInstanceContext` 与官方 preset），完整实现代码与逐行中文注释见 [声明式内核与自定义体系](../plugins/声明式内核与自定义体系.md)、[实例隔离与通信内核](../plugins/实例隔离与通信内核.md)、[声明式React绑定与预设](../plugins/声明式React绑定与预设.md)、[宿主声明式收口](../plugins/宿主声明式收口.md)、[联邦CLI与最小宿主](../plugins/联邦CLI与最小宿主.md)。凡与本章冲突，以 17 与当前源码为准。
+>
+> **本章迁移点**：`createFederation(options?)` 仍为底层内核，但宿主应调用 `createFederationApp(options)`；`globalThis.__dnhyxc_ai_federation_default__` 仅作 `FederationInstanceContext` 默认兼容后门；`useHostPointPage` → `useExtensionPointPage` / `<ExtensionSlot>`；新增 `Customizable<T>`、`defineExtensionPoint`、`createExtensionRegistry`、`installHostChannelBridges`。
+
 本文列出源码里的公开方法、参数和返回值。按包与模块分组。未导出的内部函数只在理解链路必要时点到。
 
-> **现行实现提示（2026-12-26）**：全局通信已收敛到 `FedBus` 统一门面与冻结能力门闩，`host.channels` 空集默认拒绝，清单强制 `integrity` + ECDSA 验签。新增的 `fedBus` / `capabilityGate` / `CapabilitySnapshot` / `FedEnvelope` 与逐逻辑解释见 [13](./13-全局通信实现原理与统一门面.md)、[14](./14-全局通信逐逻辑拆解.md)、[15](./15-全局通信治理与接入落地.md)；本文与首版通道 / 主题小节保留历史签名对照。
+> **现行实现提示（2026-12-26）**：全局通信已收敛到 `channels` / `topics` 统一门面（内部 `messageBus`）与冻结能力门闩，`host.channels` 空集默认拒绝，清单强制 `integrity` + ECDSA 验签。门面 / `capabilityGate` / `CapabilitySnapshot` / `FedEnvelope` 与逐逻辑解释见 [13](./13-全局通信实现原理与统一门面.md)、[14](./14-全局通信逐逻辑拆解.md)、[15](./15-全局通信治理与接入落地.md)；本文与首版通道 / 主题小节保留历史签名对照。
 
 ---
 
@@ -270,7 +274,7 @@ https 一律通过。非生产允许 `http://localhost` 与 `http://127.0.0.1`�
 
 #### `listHostSurfacePlugins(surface)`
 
-已启用且 `host.surface === surface` 的插件，按 `host.order` 升序，缺省 100。
+已启用且 `host.pointId === pointId` 的插件，按 `host.order` 升序，缺省 100（现行 `usePlugins({ pointId })`）。
 
 #### `listAreaPlugins(area)`
 
@@ -355,11 +359,11 @@ https 一律通过。非生产允许 `http://localhost` 与 `http://127.0.0.1`�
 
 #### ~~`eventBus.setTopicGate(pluginId, gate)`~~（已移除）
 
-首版由 `createHostBridge` 写入，`gate` 为 `null` 时清门闩。现行改为建桥时 `capabilityGate.set(id, freezeCapabilities(d))`，投递时 `capabilityGate.allowsTopic(pluginId, topic, surface)` 按冻结快照裁决；`emitTopic` 统一走 `fedBus.emitTopic`。见 [11](./11-宿主数据主题如何投递.md) 与 [14](./14-全局通信逐逻辑拆解.md)。
+首版由 `createHostBridge` 写入，`gate` 为 `null` 时清门闩。现行改为建桥时 `capabilityGate.set(id, freezeCapabilities(d))`，投递时 `capabilityGate.allowsTopic(pluginId, topic, surface)` 按冻结快照裁决；宿主侧统一走 `topics.publish`（内部 `emitTopic`）。见 [11](./11-宿主数据主题如何投递.md) 与 [14](./14-全局通信逐逻辑拆解.md)。
 
 #### `channelBus.set(name, data, from, opts?)`
 
-校验通道名、门闩与载荷后覆盖该通道快照，并通知主站监听者和已声明插件。`from` 为 `'host'` 或插件 id，插件写入须过 `capabilityGate.allowsChannel`；`opts` 可带 `to` / `fromSync` / `at` / `windowId` / `logicalClock` / `tombstone` / `pluginOwnership`。主站写入统一经 `fedBus.setState`。逐逻辑见 [14](./14-全局通信逐逻辑拆解.md) 的 L13。
+校验通道名、门闩与载荷后覆盖该通道快照，并通知主站监听者和已声明插件。`from` 为 `'host'` 或插件 id，插件写入须过 `capabilityGate.allowsChannel`；`opts` 可带 `to` / `fromSync` / `at` / `windowId` / `logicalClock` / `tombstone` / `pluginOwnership`。主站写入统一经 `channels.set`（内部 `messageBus.setState`）。逐逻辑见 [14](./14-全局通信逐逻辑拆解.md) 的 L13。
 
 #### `channelBus.get(name)`
 
@@ -533,7 +537,7 @@ https 一律通过。非生产允许 `http://localhost` 与 `http://127.0.0.1`�
 | `ErrorBoundary` | 错误边界组件 |
 | `host` | 覆盖默认 host。跨入口双份打包时建议显式传入 |
 
-#### `PluginHostView(props)`
+#### `PluginView(props)`（原 `PluginHostView`）
 
 无 design 依赖的挂载视图。
 
@@ -923,17 +927,17 @@ https 一律通过。非生产允许 `http://localhost` 与 `http://127.0.0.1`�
 
 已上架且声明了 `event:channel` 的插件里，写出的 `host.channels` 并集。没写名单的插件不加名字；现行 `CapabilitySnapshot.channels` 空集即拒绝该插件的所有通道。
 
-#### `hostChannel.get/set/on/off`
+#### `channels` 门面（原 `hostChannel`，已删除）：get/envelope/set/watch/on/off/request/handle/plugin(id)/watchPlugins
 
-主站业务页读写通道。`set` 的 `from` 固定为 `host`。从 `@/federation` 导入。
+宿主侧通道门面（`packages/federation-kit/src/host/channels.ts`），经 `@/federation` 再包装实例上下文。`set` 的 `from` 固定为 `host`；`watch` 是 `on(name, handler, true)` 的语义化别名（订阅即回放）；私有读写走 `channels.plugin(id)` 视图；批量订阅用 `channels.watchPlugins(handler, { fromPlugin: true, replay: true })`；诊断用 `channels.trace()` / `channels.audit()` / `channels.declared()`。
 
-#### `publishHostTopic(topic, data, page)`
+#### `topics.publish(topic, data, options?)`（原 `publishHostTopic`）
 
 | 参数 | 作用 |
 | --- | --- |
 | `topic` | 主题名 |
 | `data` | 定位提示或 `undefined` |
-| `page.surface` | 页面 |
+| `options.surface` | 页面 |
 
 无人订阅则返回。同主题约 50ms 只投递最后一次。
 
@@ -1023,7 +1027,7 @@ https 一律通过。非生产允许 `http://localhost` 与 `http://127.0.0.1`�
 
 ### `api.modules.point`
 
-需 `modules:point`，且 `host.surface` 能对上目录。
+需 `modules:point`，且 `host.pointId` 能对上目录。
 
 | 方法 | 参数 | 作用 |
 | --- | --- | --- |

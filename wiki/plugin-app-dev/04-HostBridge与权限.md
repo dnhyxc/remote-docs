@@ -15,7 +15,27 @@ type HostBridgeProps = {
 
 `plugin` 只读，只有这三个字段。`api` 在创建后被冻结。没写进 `permissions` 的能力不会出现在 `api` 上，调用前先判断是否存在。
 
+可信 React 的 `default` 组件收到的就是这份 `{ api, plugin }`。宿主用 `<Comp {...bridge} />` 展开，不会再传一个名叫 `bridge` 的 prop。通道在 `api.channel` 上。写成 `bridge?.api?.channel` 时，`bridge` 是 `undefined`，可选链会静默跳过写入。Vue 和 iframe 才从 `bridge` 上取。
+
 Vue 插件拿到的是同一份 `bridge`，只是由你在 `mount(el, bridge)` 里交给根组件。宿主之后仍可能改 `bridge.api` 上的 `theme` / `locale`，所以 Vue 侧应对 `bridge` 做 `reactive`。
+
+**权限如何决定 `api` 长什么样**：
+
+```mermaid
+flowchart TB
+    REG["已签名插件清单<br/>permissions / host.channels / host.topics / host.pointId / trust"] --> VER["verifyPlugin 验签通过<br/>用同一份已验证描述符建桥"]
+    VER --> FREEZE["freezeCapabilities → CapabilitySnapshot<br/>冻结为默认拒绝的白名单"]
+    HOSTCFG["宿主 createFederationApp<br/>channels.restricted / httpAllowedOrigins"] --> GATE
+    FREEZE --> GATE["CapabilityGate.dispatch<br/>每次调用按插件 id 裁决"]
+    FREEZE --> BRIDGE["createHostBridge 按 permissions 裁剪"]
+    BRIDGE --> API["冻结后的 api"]
+    API --> ALWAYS["始终存在：theme / locale / event"]
+    API --> CHAN["api.channel<br/>需要 event:channel + 非空 host.channels"]
+    API --> TOPIC["api.event.onTopic / offTopic<br/>需要 event:topic + 非空 host.topics"]
+    API --> PNT["api.modules.point<br/>需要 modules:point + 已登记 host.pointId"]
+    API --> WIN["api.window<br/>需要 ui:window + first-party + 合法 popout"]
+    API --> OTHER["api.ui / http / navigate / speech / modules.openThread<br/>按对应 permission 出现，未申请则为 undefined"]
+```
 
 ## 始终存在的字段
 
@@ -194,10 +214,10 @@ const files = await api.ui.pickLocalFiles({
 api.navigate('/atelier-react-lab/detail');
 ```
 
-- `to` 必须是字符串，并且 `to.startsWith(plugin.routePath)` 为真。
+- `to` 必须是字符串，并通过 `isRouteInSubtree(to, plugin.routePath)` 的**段边界校验**：`to` 等于 `routePath` 或以 `${routePath}/` 开头，且禁止 `..` 与反斜杠穿越。`/plugin` 不会放行 `/plugin-evil`。
 - 越界抛 `NAV_OUT_OF_SCOPE: <to>`。
-- 当前宿主实现是 `window.location.assign(to)`，会整页进入该地址。
-- 查询串可以写在 `routePath` 后面，例如 `/english-learning/atelier-phrases?view=list`。因为前缀检查用的是 `startsWith(routePath)`。
+- 跳转由宿主注入的 navigate 实现执行：本仓 `<FederationAppProvider>` 创建受控 Router 后注入 `router.navigate`，因此走 React Router 路由守卫；只有尚未注入 navigate 时才会退回 `capabilities.navigate`（`window.location.assign`）。
+- 查询串可以写在 `routePath` 后面，例如 `/english-learning/atelier-phrases?view=list`；`isRouteInSubtree` 会先剥离 `?` 与 `#` 再做段边界比较。
 
 布局插件如果要用查询串切换内部视图，应走 `api.navigate`，这样宿主顶栏和布局状态能跟上。
 
@@ -276,11 +296,11 @@ api.modules.openThread(threadId);
 ```
 
 - `threadId` 必须是字符串，否则抛 `INVALID_THREAD_ID`。
-- 当前宿主会整页进入 `/chat/c/<threadId>`。
+- 宿主调用注入的 `navigate('/chat/c/<threadId>')`，本仓经受控 Router 注入的实现走 React Router 路由守卫，而不是整页跳转。
 
 ## 权限 `modules:point` → `api.modules.point`
 
-还要求 `host.surface` 能在宿主扩展点目录里查到。一个插件只会拿到**自己 surface 上的那一个点**。
+还要求 `host.pointId` 能在宿主扩展点目录里查到。一个插件只会拿到**自己 pointId 上的那一个点**。
 
 | 方法 | 参数 | 返回 | 说明 |
 | --- | --- | --- | --- |
@@ -296,13 +316,12 @@ api.modules.openThread(threadId);
 
 ```ts
 point.publishSignal('pending', {
-  pluginId: plugin.id,
   key: word,
   on: true,
 });
 ```
 
-`pluginId`、`key` 必须是字符串，`on` 必须是布尔。
+`key` 必须是字符串，`on` 必须是布尔。不需要传 `pluginId`：宿主按当前插件自动归属，同一个词上各插件的转圈状态互不影响。
 
 ### `stats` 信号
 
@@ -380,6 +399,7 @@ export type HostBridgeProps = {
           data: unknown;
           from: 'host' | string;
           pluginId: string;
+          to?: 'host' | string;
         }) => void,
         fireImmediately?: boolean,
         opts?: { scope?: 'plugin' },
@@ -391,9 +411,26 @@ export type HostBridgeProps = {
           data: unknown;
           from: 'host' | string;
           pluginId: string;
+          to?: 'host' | string;
         }) => void,
         opts?: { scope?: 'plugin' },
       ) => void;
+      request: (
+        name: string,
+        data: unknown,
+        opts?: { to?: 'host' | string; timeoutMs?: number; scope?: 'plugin' },
+      ) => Promise<unknown>;
+      handle: (
+        name: string,
+        handler: (envelope: {
+          channel: string;
+          data: unknown;
+          from: 'host' | string;
+          pluginId: string;
+          to?: 'host' | string;
+        }) => unknown | Promise<unknown>,
+        opts?: { scope?: 'plugin' },
+      ) => () => void;
     };
     http?: {
       get: <T = unknown>(url: string, config?: { silent?: boolean }) => Promise<T>;
@@ -474,8 +511,15 @@ export type HostBridgeProps = {
 | `ui:speech` | `speech.speak/stop/pause/resume` |
 | `ui:window` | `window.*`，且必须是官方插件并且 `popout` 合法 |
 | `modules:chat` | `modules.openThread` |
-| `modules:point` | `modules.point`，且 `host.surface` 必须是已登记扩展点 |
+| `modules:point` | `modules.point`，且 `host.pointId` 必须是已登记扩展点 |
 | `event:topic` | `event.onTopic` `event.offTopic`，且 `host.topics` 必须非空 |
-| `event:channel` | `channel.get` `channel.set` `channel.on` `channel.off` `channel.request` `channel.handle`。**须同时写非空 `host.channels`**，冻结门闩默认拒绝 |
+| `event:channel` | `channel.get` `channel.set` `channel.on` `channel.watch` `channel.off` `channel.request` `channel.handle`。**须同时写非空 `host.channels`**，冻结门闩默认拒绝 |
 
 只申请你真正要调用的权限。多写不会让界面多出按钮，少写则对应字段为 `undefined`。
+
+另外两个方法不受 `permissions` 控制，宿主能力集恒定提供（缺省时为 `undefined`）：
+
+- `api.registerExtension(contribution)`：在 `activate(api)` 里运行时补充登记扩展点贡献，入参 `{ pointId, slot, Component?, commands? }`。默认挂载位置仍写在清单 `host.pointId` / `host.slot`。
+- `api.callCommand(pointId, name, arg?)`：调用宿主扩展点命令，等价于 `api.modules.point` 暴露的命令调用，但不要求 `modules:point` 权限（命令本身是否可执行仍由宿主目录裁决）。
+
+`api.channel.on` 与 `api.channel.watch` 的差别：`on(name, handler, fireImmediately = true)` 的第三参可以关掉「订阅时立即回放最后一次值」；`watch(name, handler)` 固定为「订阅即回放」，等价 `on(name, handler, true)`。两者都返回取消函数。

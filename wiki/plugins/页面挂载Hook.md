@@ -1,6 +1,8 @@
 # 页面级扩展点挂载 Hook
 
 > **文档角色**：本轮（2026-12-24）实现主文档。把散落在各业务页的「发布上下文 / 预加载分栏 / 绑定页面命令 / 画触发器与抽屉 / 离开时关槽」抽成通用 `useHostPointPage`，页面只负责放置 hook 返回的四套节点。
+>
+> **现行实现**：页面继续调用 `useExtensionPointPage`。开槽校验、上下文裁剪和命令活查找在 kit `hostPointSession.ts`。本仓 `extensions/session.ts` 只转发。详见 [扩展点机制下沉](../ideas/plugins/扩展点机制下沉.md)。
 > **延伸阅读**：[阅读页挂载迁移.md](../ebook/阅读页挂载迁移.md)（阅读页调用方）、[英语页挂载迁移.md](../english/英语页挂载迁移.md)（英语学习各列表页调用方）、[知识库挂载迁移.md](../knowledge/知识库挂载迁移.md)（知识库调用方）、[生词页插件化.md](../english/生词页插件化.md)（同轮 `findAreaPluginByRoute` 与门面导出）、[分栏笔记让位.md](./分栏笔记让位.md)（hook 吸收的右栏共存逻辑）、[清单缓存去重.md](./清单缓存去重.md)（hook 吸收的 `ensurePlugin` 防环）、[声明式扩展点.md](./声明式扩展点.md)（目录、槽位会话与 `HostPoint` 基线）、`apps/frontend/src/federation/wiki/access.md`（现行扩展点契约）。
 
 ## 1. 背景与目标

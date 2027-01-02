@@ -1,12 +1,16 @@
 # Open the black box 4: how style isolation and Portal work
 
+> **Current implementation note (2026-12-29 declarative integration refactor)**: This chapter preserves the first-generation `createFederation` / hand-written Router / `globalThis` bus baseline for comparison. The current architecture authority is [17-声明式宿主接入重构](./17-声明式宿主接入重构.md) (`createFederationApp`, `<FederationApp>`, `<PointSlot>`, instance-scoped `FederationInstanceContext` and official presets); full code with line-by-line Chinese comments is in [声明式内核与自定义体系](../../plugins/声明式内核与自定义体系.md), [实例隔离与通信内核](../../plugins/实例隔离与通信内核.md), [声明式React绑定与预设](../../plugins/声明式React绑定与预设.md), [宿主声明式收口](../../plugins/宿主声明式收口.md), and [联邦CLI与最小宿主](../../plugins/联邦CLI与最小宿主.md). Where they conflict with this chapter, chapter 17 and the current source win.
+>
+> **Migration in this chapter**: capture window, claiming, selector rewriting, and Portal adoption are unchanged; the new `styleIsolation.enabled` / `isStyleIsolationDisabled()` switch short-circuits `attachPluginStyleIsolation` when disabled.
+
 Plugin CSS and the Host share one `document`. Without isolation, a Remote’s `body { height: 100% }` would crush the host Toast; overlays mounted on `document.body` also miss plugin selectors. This article goes from “how one CSS rule is rewritten” to “how one overlay node is collected into the plugin container”.
 
 Related source:
 
 - `packages/federation-kit/src/style-isolation/` (the whole package)
 - `packages/federation-kit/src/runtime/createPluginRuntime.ts` (the capture window wrapped around `loadRemote`)
-- `packages/federation-kit/src/react/PluginHostView.tsx` (the long window during mount + DOM tagging)
+- `packages/federation-kit/src/react/PluginView.tsx` (the long window during mount + DOM tagging)
 - `apps/frontend/src/federation/host/HostPoint.tsx` (the drawer claims Portal)
 
 ---
@@ -57,7 +61,7 @@ The matching DOM attribute selector:
 scopeSelector(realm) → `[data-mf-style-realm="${escaped}"]`
 ```
 
-`PluginHostView` tags the trusted plugin root with three attributes:
+`PluginView` tags the trusted plugin root with three attributes:
 
 ```tsx
 <div
@@ -126,7 +130,7 @@ try {
 
 ### 2.3 While the component is mounted (long window)
 
-`PluginHostView`’s `useLayoutEffect`:
+`PluginView`’s `useLayoutEffect`:
 
 ```ts
 return attachPluginStyleIsolation(pluginId, entry, loaded?.meta.remoteName);
@@ -349,6 +353,26 @@ On close or unmount, `clearPluginPortalClaim`. When yielding (conceal), the list
 
 ## 7. Timeline when the two layers work together
 
+```mermaid
+sequenceDiagram
+  autonumber
+  participant Ensure as ensurePlugin / loadRemote
+  participant Capture as Style capture short window
+  participant Head as document.head hook
+  participant View as PluginView mount
+  participant Portal as Portal adoption
+
+  Ensure->>Capture: beginPluginStyleCapture(claimUnmarked=true)
+  Capture->>Head: head.appendChild hijacked
+  Head->>Head: new style/link -> looksLikeRemoteStyle -> transpile<br/>adds mf-iso marker and realm prefix
+  Ensure->>Capture: endCapture()
+  Ensure->>View: render Remote
+  View->>View: root node gets data-mf-plugin / data-mf-style-realm
+  View->>Portal: attachPluginStyleIsolation(long window claimUnmarked=false)
+  View->>Portal: Remote createPortal(body) -> relocated to portal-scope with realm
+  Note over View,Portal: Host drawer opening calls claimPluginPortalTarget to adopt overlay container
+```
+
 ```text
 ensurePlugin → loadRemote
   ├─ beginPluginStyleCapture (short window, claimUnmarked=true)
@@ -357,7 +381,7 @@ ensurePlugin → loadRemote
   │    insertRule → transpileStyleRule
   └─ endCapture
 
-PluginHostView mount
+PluginView mount
   ├─ root node data-mf-plugin / data-mf-style-realm / data-plugin-root
   ├─ attachPluginStyleIsolation (long window claimUnmarked=false + portal bridge)
   └─ Remote renders; if createPortal(body) → remounted into portal-scope, and stamped with realm
